@@ -8,6 +8,7 @@ import { bindMatchCards, matchListByDay } from './matches.js';
 import { duration } from './mystats.js';
 import { bindChallenges, challengeButtonHTML } from './challenge.js';
 import { chronicle, defender, laurelHTML, loadArchive } from './tournament.js';
+import { avHTML, openAvatarMenu } from './avatar.js';
 
 /* ---------- Profil ---------- */
 export function renderProfile(id) {
@@ -62,7 +63,9 @@ export function renderProfile(id) {
 
   $app.innerHTML = `
     <div class="profile-head">
-      <div class="avatar">${esc(p.name.trim().charAt(0).toUpperCase())}</div>
+      ${own && state.av.enabled
+        ? `<button type="button" class="av-edit" id="av-edit" aria-label="Profilkép beállítása">${avHTML(p.id, 'xl')}<span class="av-cam">📷</span></button>`
+        : avHTML(p.id, 'xl')}
       <div class="profile-name">${esc(p.name)}</div>
       ${p.active ? '' : '<div class="profile-rank">Nem aktív játékos</div>'}
       ${defender() === p.id ? `<a class="defender-line" href="#/bajnoksag/csarnok">${laurelHTML()}<span>A Lánchíd Kupa címvédője</span></a>` : ''}
@@ -120,6 +123,8 @@ export function renderProfile(id) {
   if (!own) bindChallenges($app, p.id);
   // a krónikához a lezárt kupák kellenek (a telefon csak az újakat kéri le)
   loadArchive().then((ch) => { if (ch && state.view === 'profile' && (location.hash.split('/')[2] || state.me.id) === p.id) { const y = window.scrollY; renderProfile(id); window.scrollTo(0, y); } }).catch(() => {});
+  const ae = $app.querySelector('#av-edit');
+  if (ae) ae.onclick = () => openAvatarMenu(() => { const y = window.scrollY; renderProfile(id); window.scrollTo(0, y); });
   const lo = $app.querySelector('#logout');
   if (lo) lo.onclick = async () => {
     try { await sb.rpc('logout', { p_token: state.token }); } catch { /* mindegy */ }

@@ -4,6 +4,7 @@
 import { $app, $modal, busy, esc, modal, nameOf, playerById, rpc, state, toast } from './core.js';
 import { EMPTY_ART, artFor } from './arena.js';
 import { loadArchive, loadTour, shownCup } from './tournament.js';
+import { avatarUrl } from './avatar.js';
 
 const DAY = 86400000;
 // T: az éppen mutatott kupa a nézetek számára (a rajzolók ezt olvassák)
@@ -29,7 +30,7 @@ const cupOf = (c) => ({
   elo: Object.fromEntries(c.entries.map((e) => [e.p, e.elo])), games: c.games, champion: c.champion,
 });
 const archive = () => state.tour.archive.map(cupOf);
-const HALL = () => archive().map((c) => ({ id: c.id, name: nameOf(c.champion), at: c.at, size: c.size }));
+const HALL = () => archive().map((c) => ({ id: c.id, pid: c.champion, name: nameOf(c.champion), at: c.at, size: c.size }));
 
 const ROMAN = [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
 const roman = (n) => ROMAN.reduce((s, [v, r]) => { while (n >= v) { s += r; n -= v; } return s; }, '');
@@ -156,8 +157,9 @@ const COIN_DEFS = (() => {
 function coin(id, i) {
   const n = id ? nameOf(id) : '';
   const fs = n.length > 8 ? 12 : n.length > 6 ? 13.5 : 15.5;
-  return `<div class="coin ${id ? 'on' : ''}" data-slot="${i}">
-    <svg viewBox="0 0 100 100" aria-hidden="true"><use href="#coin-face"/></svg>
+  const u = id ? avatarUrl(id) : null;
+  return `<div class="coin ${id ? 'on' : ''} ${u ? 'face' : ''}" data-slot="${i}">
+    <svg viewBox="0 0 100 100" aria-hidden="true"><use href="#coin-face"/></svg>${u ? `<img class="coin-img" src="${u}" alt="">` : ''}
     <span class="coin-name" style="font-size:${fs}px">${id ? esc(n) : 'szabad'}</span>
     <i class="coin-tip"></i><i class="coin-shine"></i>
   </div>`;
@@ -339,6 +341,8 @@ function championView() {
 /* ---------------- Arcképcsarnok ---------------- */
 const initials = (n) => n.split(/\s+/).map((x) => x[0]).join('').slice(0, 2).toUpperCase();
 const hallKey = (h) => h.id;
+// a bajnok profilképe az ovális keretben; ha nincs képe, a monogramja
+const cameo = (h) => { const u = avatarUrl(h.pid); return u ? `<div class="cameo pic"><img src="${u}" alt=""></div>` : `<div class="cameo"><span>${esc(initials(h.name))}</span></div>`; };
 const SEEN = 'sziszpong.hallSeen';
 const seenList = () => { try { return JSON.parse(localStorage.getItem(SEEN) || '[]'); } catch { return []; } };
 const markSeen = (h) => { try { localStorage.setItem(SEEN, JSON.stringify([...seenList(), hallKey(h)].slice(-30))); } catch { /* nem baj */ } };
@@ -346,7 +350,7 @@ const markSeen = (h) => { try { localStorage.setItem(SEEN, JSON.stringify([...se
 const isFresh = (h) => !seenList().includes(hallKey(h)) && Date.now() - new Date(h.at).getTime() < 14 * DAY;
 const portraitHTML = (h, k = 0, cls = '') => `
   <figure class="portrait ${cls}" style="animation-delay:${k * 90}ms">
-    <div class="pf"><div class="pc"><div class="cameo"><span>${esc(initials(h.name))}</span></div></div></div>
+    <div class="pf"><div class="pc">${cameo(h)}</div></div>
     <figcaption class="plate"><b class="bt">${esc(h.name)}</b><small class="bt">${romanDate(h.at)} · ${h.size} fő</small></figcaption>
   </figure>`;
 function hallView() {
@@ -372,7 +376,7 @@ async function burnIn(fig) {
   const ov = document.createElement('div'); ov.className = 'burn';
   ov.innerHTML = `<div class="burn-bg"></div><div class="burn-title">Új név az Arcképcsarnokban</div>
     <figure class="portrait big" style="width:${tr.width}px;left:${(window.innerWidth - tr.width) / 2}px;top:${Math.max(110, window.innerHeight / 2 - tr.height / 2 + 30)}px;--k:${k}">
-      <div class="pf"><div class="pc"><div class="cameo"><span>${esc(initials(h.name))}</span></div></div></div>
+      <div class="pf"><div class="pc">${cameo(h)}</div></div>
       <figcaption class="plate hot-plate"><b class="bt burnt" data-bt="0">${two(esc(h.name))}</b><small class="bt burnt" data-bt="1">${two(`${romanDate(h.at)} · ${h.size} fő`)}</small></figcaption>
     </figure>`;
   document.body.appendChild(ov);
@@ -633,7 +637,7 @@ function heraldView() {
     </section>`;
 }
 function frontPage(c) {
-  const n = newsOf(c); const a = artFor('done');
+  const n = newsOf(c); const a = artFor('done'); const face = avatarUrl(c.champion);
   return `
     <section class="ar">
       <button type="button" class="hl-back" data-hl-back>‹ Összes kiadás</button>
@@ -643,7 +647,7 @@ function frontPage(c) {
         <h2 class="hl-head big">${esc(n.head)}</h2>
         <p class="hl-deck big">${esc(n.deck)}</p>
         <div class="hl-body">
-          <figure class="hl-pic"><img src="${a.src}" alt=""><figcaption>A bajnok a kupával</figcaption></figure>
+          <figure class="hl-pic ${face ? 'face' : ''}"><img src="${face || a.src}" alt=""><figcaption>${face ? `${esc(nameOf(c.champion))}, a bajnok` : 'A bajnok a kupával'}</figcaption></figure>
           <div class="hl-col">
             ${n.items.map((it) => `<div class="hl-item"><b>${esc(it.h)}</b><span>${esc(it.t)}</span></div>`).join('')}
           </div>

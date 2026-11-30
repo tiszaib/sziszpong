@@ -8,6 +8,7 @@ import { rerenderIfLive, route } from './router.js';
 import { setChallengeRefresh, tickTimers } from './challenge.js';
 import { loadTour, readTourCache } from './tournament.js';
 import { arenaLive } from './arena.js';
+import { loadAvatars, readAvatarCache } from './avatar.js';
 
 /* ------------------------------------------------------------------
    4. Élő frissítés és indulás
@@ -46,6 +47,15 @@ function scheduleTourReload() {
   }, 500);
 }
 
+// Profilképek: csak az azóta változottak jönnek le
+let avTimer = null;
+function scheduleAvReload() {
+  clearTimeout(avTimer);
+  avTimer = setTimeout(async () => {
+    try { if (await loadAvatars()) rerenderIfLive(); } catch { /* net nélkül marad a régi */ }
+  }, 500);
+}
+
 let channel = null;
 export function subscribe() {
   if (channel) return;
@@ -61,6 +71,7 @@ export function subscribe() {
     .on('postgres_changes', { event: '*', schema: 'public', table: 'tournaments' }, scheduleTourReload)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'tournament_entries' }, scheduleTourReload)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'tournament_games' }, scheduleTourReload)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'avatars' }, scheduleAvReload)
     .subscribe((status) => $live.classList.toggle('on', status === 'SUBSCRIBED'));
 }
 function unsubscribe() {
@@ -79,6 +90,7 @@ function onVisibility() {
   subscribe();
   scheduleReload();
   scheduleTourReload();
+  scheduleAvReload();
 }
 
 export function showFatal(title, text, retry = true) {
@@ -105,6 +117,7 @@ export async function init() {
 
   state.token = store.get(TOKEN_KEY);
   readTourCache();
+  readAvatarCache();
   const cached = readCache();
   let cachedMe = null;
   try { cachedMe = state.token ? JSON.parse(store.get(ME_KEY)) : null; } catch { /* nincs */ }
@@ -113,7 +126,7 @@ export async function init() {
     // azonnal rajzolunk a telefonon tárolt adatokból, a friss adat a háttérben jön
     hydrate(cached);
     state.me = cachedMe;
-    sync = Promise.all([loadAll(), checkMe(), loadTour()]);
+    sync = Promise.all([loadAll(), checkMe(), loadTour(), loadAvatars().catch(() => false)]);
   } else {
     try {
       await loadAll();
@@ -123,6 +136,8 @@ export async function init() {
     }
     try { await checkMe(); } catch { state.me = null; }
     try { await loadTour(); } catch { /* a Bajnokság később betölt */ }
+    // a képek nem tartják fel az indulást: ha megjöttek, újrarajzolunk
+    loadAvatars().then((ch) => { if (ch) rerenderIfLive(); }).catch(() => {});
   }
 
   // különdíj- és achievement-ikonok: koppintásra magyarázat (a sor linkje helyett)

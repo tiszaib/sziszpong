@@ -109,7 +109,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 /* ============ Ranglista ============ */
 .rank-list { display: flex; flex-direction: column; gap: 8px; }
 .rank-row {
-  display: grid; grid-template-columns: 40px minmax(0,1fr) auto; align-items: center; gap: 12px;
+  display: grid; grid-template-columns: 34px 34px minmax(0,1fr) auto; align-items: center; gap: 10px;
   padding: 12px 14px;
   background: var(--card); border: 1px solid var(--border); border-radius: 16px;
   transition: transform .15s ease, border-color .15s;
@@ -1050,3 +1050,47 @@ b.bt { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 19px; line-
 @media (prefers-reduced-motion: reduce) { .hl-mini, .hl-page { animation: none !important; } }
 .hl-sub span { white-space: nowrap; }
 .hl-page .hl-sub { font-size: 11px; letter-spacing: .8px; }
+
+/* ============ Profilképek ============ */
+.av { flex: none; display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; overflow: hidden;
+  background: linear-gradient(135deg, var(--accent), var(--ball)); color: var(--accent-ink); font-weight: 900; }
+.av b { font-size: 15px; line-height: 1; }
+.av img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.av.pic { background: var(--card-2); }
+.av.sm:not(.pic) { background: var(--card-2); color: var(--muted); box-shadow: inset 0 0 0 1px var(--border); }
+.rank-row.p1 .av.sm:not(.pic) { color: var(--gold); }
+.av.xl { display: grid; width: 78px; height: 78px; margin: 0 auto 10px; box-shadow: 0 10px 40px rgba(198,255,61,.2); }
+.av.xl b { font-size: 32px; }
+.av.pod { display: grid; width: 46px; height: 46px; margin: 0 auto 6px; box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--bronze); }
+.av.pod b { font-size: 19px; }
+.av.pod.g1 { width: 56px; height: 56px; box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--gold), 0 6px 24px rgba(255,210,90,.3); }
+.av.pod.g1 b { font-size: 23px; }
+.av.pod.g2 { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--silver); }
+.av-edit { position: relative; display: block; width: 78px; margin: 0 auto 10px; padding: 0; border: 0; background: none; cursor: pointer; }
+.av-edit .av.xl { margin: 0; }
+.av-cam { position: absolute; right: -4px; bottom: -2px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%;
+  background: var(--card); border: 1px solid var(--border); font-size: 14px; box-shadow: 0 4px 12px rgba(0,0,0,.4); }
+.av-box { text-align: center; }
+.av-box .btn.block + .btn.block { margin-top: 8px; }
+.av-current { margin: 2px 0 16px; }
+.av-pick { cursor: pointer; }
+.av-box .hint { margin-top: 12px; }
+.av-crop { position: relative; width: min(260px, 72vw); aspect-ratio: 1; margin: 0 auto 14px; border-radius: 18px; overflow: hidden; background: #111; }
+.av-crop canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+.av-ring { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle closest-side, transparent calc(100% - 1px), rgba(8,8,16,.62) 100%); }
+.av-ring::after { content: ''; position: absolute; inset: 0; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(255,255,255,.85); }
+.av-zoom { display: flex; align-items: center; gap: 10px; max-width: 260px; margin: 0 auto 4px; }
+.av-zoom input { flex: 1; accent-color: var(--accent); }
+.av-zoom span { width: 14px; font-weight: 800; color: var(--muted); }
+
+/* a Bajnokságban: arc az érmén, a bajnok képe a csarnokban és a Hírlapban */
+.coin-img { position: absolute; left: 16%; top: 16%; width: 68%; height: 68%; border-radius: 50%; object-fit: cover;
+  filter: sepia(.5) saturate(.85) contrast(1.05); box-shadow: 0 0 0 1px #6e4c12; }
+.coin.face .coin-name { align-self: end; margin-bottom: 9%; padding: 2px 5px 1px; border-radius: 3px; max-width: 84%; font-size: 11.5px !important;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal;
+  background: linear-gradient(180deg, #f6df98, #cfa94f 55%, #b48a35); box-shadow: 0 1px 3px rgba(40,25,5,.55), inset 0 0 0 1px rgba(90,60,10,.5); }
+.coin.engrave .coin-img { animation: coinIn .8s .3s cubic-bezier(.2,1.5,.4,1) both; }
+.cameo.pic { overflow: hidden; background: #1a1206; }
+.cameo.pic img { width: 100%; height: 100%; object-fit: cover; filter: sepia(.2) contrast(1.05); }
+.hl-pic.face img { aspect-ratio: 1; object-fit: cover; }
+
