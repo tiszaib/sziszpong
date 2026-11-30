@@ -268,14 +268,6 @@ function bridgeWithRakpart() {
   T.size = saved.size / 2; T.inBridge = true;
   try { return bridgeHTML(); } finally { T.size = saved.size; T.games = saved.games; T.inBridge = false; }
 }
-// festett Duna-háttér (img/duna.webp, 1600×533): a kép látóhatára a hídpálya alá kerül, a kép kitölti az egészet
-const DUNA = { w: 1600, h: 533, horizon: 0.69 };
-function duna(W, H, deckY) {
-  const hy = deckY + 6; const hr = DUNA.horizon;
-  const ih = Math.max(hy / hr, (H - hy) / (1 - hr), W * DUNA.h / DUNA.w); const iw = ih * DUNA.w / DUNA.h;
-  return `<image class="duna" href="img/duna.webp" x="${f1((W - iw) / 2)}" y="${f1(hy - hr * ih)}" width="${f1(iw)}" height="${f1(ih)}" preserveAspectRatio="none"/>
-    <rect x="0" y="0" width="${W}" height="${H}" fill="url(#br-veil)"/>`;
-}
 function bridgeHTML() {
   const geo = bridgeGeo(); const { R, side, W, H, deckY, pos } = geo;
   let chains = ''; let towers = ''; let labels = '';
@@ -301,15 +293,13 @@ function bridgeHTML() {
     <div class="br-wrap"><div class="br-pan" style="width:${W}px;height:${H}px" data-w="${W}">
       <svg class="br-svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">
         <defs>
-          <linearGradient id="br-st" x1="0" x2="1"><stop offset="0" stop-color="#8c6f45"/><stop offset=".35" stop-color="#e0c58f"/><stop offset=".7" stop-color="#b8935c"/><stop offset="1" stop-color="#6e5232"/></linearGradient>
-          <linearGradient id="br-veil" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#0a1226" stop-opacity=".55"/><stop offset=".45" stop-color="#0a1226" stop-opacity=".1"/><stop offset=".8" stop-color="#0a1226" stop-opacity="0"/><stop offset="1" stop-color="#0a1226" stop-opacity=".45"/></linearGradient>
-          <filter id="br-paint" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" result="d"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 .35  0 0 0 0 .25  0 0 0 0 .1  0 0 0 -.9 .55" result="g"/><feComposite in="g" in2="d" operator="in" result="gi"/><feMerge><feMergeNode in="d"/><feMergeNode in="gi"/></feMerge></filter>
+          <linearGradient id="br-st" x1="0" x2="1"><stop offset="0" stop-color="#9a8e70"/><stop offset=".35" stop-color="#d8ccaa"/><stop offset="1" stop-color="#7d7258"/></linearGradient>
           <linearGradient id="br-river" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#1b2b52"/><stop offset="1" stop-color="#0a1226"/></linearGradient>
           <linearGradient id="br-deck" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#f6dd8c"/><stop offset=".5" stop-color="#b8862b"/><stop offset="1" stop-color="#5a3d0c"/></linearGradient>
           <pattern id="br-rail" width="7" height="12" patternUnits="userSpaceOnUse"><rect x="2.5" width="2" height="12" fill="#c9a24a"/></pattern>
           <filter id="br-glow" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="2.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
         </defs>
-        ${duna(W, H, deckY)}
+        <rect x="0" y="${deckY + 8}" width="${W}" height="${H - deckY - 8}" fill="url(#br-river)"/>
         <g class="waves">${Array.from({ length: 7 }, (_, k) => { const y = deckY + 22 + k * 15; return `<path d="M0 ${y}${Array.from({ length: Math.ceil(W / 40) }, (__, q) => ` q10 ${k % 2 ? 3 : -3} 20 0 t20 0`).join('')}"/>`; }).join('')}</g>
         ${towers}
         <rect class="st" x="0" y="${deckY - 2}" width="34" height="${H - deckY + 2}"/><rect class="st" x="${W - 34}" y="${deckY - 2}" width="34" height="${H - deckY + 2}"/>

@@ -919,10 +919,9 @@ body.arena .chip.active { background: var(--gold); color: #24180a; border-color:
 .br-pan { position: relative; margin: 0 auto; }
 .br-svg { position: absolute; inset: 0; filter: drop-shadow(0 8px 14px rgba(0,0,0,.45)); }
 .br-svg .st { fill: url(#br-st); stroke: #4a4232; stroke-width: 1; }
-.br-svg .st2 { fill: #c9a96e; stroke: #4a4232; stroke-width: 1; }
+.br-svg .st2 { fill: #b8ab88; stroke: #4a4232; stroke-width: 1; }
 .br-svg .pil { stroke: rgba(255,250,230,.35); stroke-width: 2; fill: none; }
-.br-svg .waves path { fill: none; stroke: rgba(246,221,140,.08); stroke-width: 1.2; }
-.br-svg .tower, .br-svg > .st { filter: url(#br-paint); }
+.br-svg .waves path { fill: none; stroke: rgba(229,196,106,.13); stroke-width: 1.2; }
 .br-svg .susp { stroke: rgba(229,196,106,.42); stroke-width: 1; fill: none; }
 .br-svg .ch-base { fill: none; stroke: #2e2209; stroke-width: 6; stroke-linecap: round; }
 .br-svg .ch-link { fill: none; stroke: #8f6c27; stroke-width: 3.6; stroke-dasharray: 7 2.6; }
