@@ -80,7 +80,7 @@ export function arenaView(sub) {
   if (sub === 'szabalyok') return rulesView();
   if (T.status === 'reg') return procView();
   if (T.status === 'running') return bracketView();
-  if (T.status === 'done') return championView();
+  if (T.status === 'done' && !champSeen().includes(T.id)) return championView();
   return emptyView();
 }
 
@@ -299,10 +299,30 @@ function fitBridge(smooth) {
 }
 
 
+// a bajnok-képernyő egyszer látszik (kupánként), utána a fül alapnézete jön, a "Legutóbbi bajnok" kártyával
+const CHAMP_SEEN = 'sziszpong.champSeen';
+const CHAMP_HOLD = 16000;  // ennyi ideig marad kint a "Bajnokunk" képernyő
+const champSeen = () => { try { return JSON.parse(localStorage.getItem(CHAMP_SEEN) || '[]'); } catch { return []; } };
+const markChampSeen = (id) => { try { if (!champSeen().includes(id)) localStorage.setItem(CHAMP_SEEN, JSON.stringify([...champSeen(), id].slice(-30))); } catch { /* nem baj */ } };
+let champTimer = 0;
+function leaveChampion() {
+  clearTimeout(champTimer);
+  const sec = $app.querySelector('.ar.champ'); if (!sec || !onKupa()) return;
+  sec.classList.add('leaving');
+  setTimeout(() => { if ($app.querySelector('.ar.champ') && onKupa()) { rerender(); window.scrollTo(0, 0); } }, 450);
+}
+function bindChampion() {
+  clearTimeout(champTimer);
+  const sec = $app.querySelector('.ar.champ'); if (!sec) return;
+  markChampSeen(T.id);
+  champTimer = setTimeout(leaveChampion, CHAMP_HOLD);
+  // koppintásra azonnal tovább (a gombok és linkek a saját dolgukat csinálják)
+  sec.addEventListener('click', (e) => { if (!e.target.closest('a, button')) leaveChampion(); });
+}
 function championView() {
   const c = T.champion; const fin = gameAt(rounds() - 1, 0);
   return `
-    <section class="ar champ">
+    <section class="ar champ" style="--hold:${CHAMP_HOLD}ms">
       ${head('Lánchíd Kupa', 'Bajnokunk')}
       <div class="champ-name">${esc(nameOf(c))}</div>
       <div class="champ-sub">A döntőben: ${esc(nameOf(c))} – ${esc(nameOf(c === fin.a ? fin.b : fin.a))} ${fin.wo ? '(továbbléptetés)' : c === fin.a ? `${fin.sa}:${fin.sb}` : `${fin.sb}:${fin.sa}`}</div>
@@ -311,6 +331,7 @@ function championView() {
         <a class="btn block ar-ghost" href="#/bajnoksag/csarnok">🖼 Arcképcsarnok</a>
         <button type="button" class="btn block ar-ghost" data-ar-bracket>Az ágrajz megtekintése</button>
       </div>
+      <div class="champ-timer" aria-hidden="true"><i></i><span>Koppints a továbblépéshez</span></div>
       ${orn}
     </section>`;
 }
@@ -858,7 +879,8 @@ export function bindArena(sub) {
   $app.querySelector('[data-ar-cancel]')?.addEventListener('click', cancelCup);
   $app.querySelector('[data-ar-manage]')?.addEventListener('click', openManage);
   $app.querySelector('[data-ar-rec]')?.addEventListener('click', (e) => { const [r, i] = e.currentTarget.dataset.arRec.split(':').map(Number); goRecord(gameAt(r, i)); });
-  $app.querySelector('[data-ar-bracket]')?.addEventListener('click', () => { $app.innerHTML = bracketView(); bindArena(); });
+  $app.querySelector('[data-ar-bracket]')?.addEventListener('click', () => { clearTimeout(champTimer); $app.innerHTML = bracketView(); bindArena(); });
+  bindChampion();
   if ($app.querySelector('.br-wrap')) requestAnimationFrame(() => fitBridge(false));
   $app.querySelectorAll('[data-cup]').forEach((b) => b.addEventListener('click', () => { openCup = b.dataset.cup; showBridge = false; rerenderSub('hirlap'); window.scrollTo(0, 0); }));
   $app.querySelector('[data-hl-back]')?.addEventListener('click', () => { openCup = null; rerenderSub('hirlap'); });

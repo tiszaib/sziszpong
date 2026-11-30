@@ -845,6 +845,12 @@ body.arena .chip.active { background: var(--gold); color: #24180a; border-color:
 /* bajnok + aranypor */
 .champ-name { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 52px; font-weight: 700; line-height: 1; margin: 2px 0 6px; color: transparent;
   background: linear-gradient(180deg, #fff1bd, #e2bd55 50%, #a3792a); -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 2px 14px rgba(229,196,106,.4)); }
+.ar.champ { cursor: pointer; transition: opacity .45s ease, transform .45s ease; }
+.ar.champ.leaving { opacity: 0; transform: translateY(-8px); }
+.champ-timer { margin: 14px auto 0; max-width: 220px; text-align: center; }
+.champ-timer i { display: block; height: 3px; border-radius: 2px; background: linear-gradient(90deg, #a3792a, #e2bd55); transform-origin: left; animation: champHold var(--hold, 16s) linear both; }
+.champ-timer span { display: block; margin-top: 6px; font-size: 12px; color: var(--muted); }
+@keyframes champHold { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 .champ-sub { color: var(--muted); font-style: italic; font-family: 'Cormorant Garamond', Georgia, serif; font-size: 18px; margin-bottom: 10px; }
 .dust { position: fixed; inset: 0; z-index: 70; pointer-events: none; overflow: hidden; }
 .dust i { position: absolute; top: -10px; width: 7px; height: 7px; border-radius: 50%; background: radial-gradient(circle, #fff6cf, #e5c46a 50%, transparent 70%);
@@ -866,7 +872,7 @@ body.arena .chip.active { background: var(--gold); color: #24180a; border-color:
 .rules li { margin-bottom: 8px; } .rules b { color: #7a1426; }
 .special { display: flex; gap: 12px; align-items: flex-start; max-width: 420px; margin: 18px auto 0; padding: 14px; text-align: left; border-radius: 14px; background: rgba(14,23,48,.7); border: 1px solid rgba(229,196,106,.4); }
 .special-ic { font-size: 28px; } .special b { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 21px; color: var(--gold); } .special p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
-@media (prefers-reduced-motion: reduce) { #nav-arena .nav-item, .proc, .coin.engrave *, .seal.stamp, .bn.next, .bn.drop, .ch-glow, .motes b, .bolt, .cu-card, .cu-champ, .dust { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { #nav-arena .nav-item, .proc, .coin.engrave *, .seal.stamp, .bn.next, .bn.drop, .ch-glow, .motes b, .bolt, .cu-card, .cu-champ, .dust, .champ-timer i { animation: none !important; } }
 
 /* ---------- Bajnokság v5: hangulat (aranypor + villám) ---------- */
 .motes, .bolt { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
