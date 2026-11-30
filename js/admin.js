@@ -2,6 +2,7 @@
 import { $app, activePlayers, busy, byName, dateTime, esc, kindLabel, modal, nameOf, namesOf, playerById, rpc, state, toast } from './core.js';
 import { gamesOf, loadAll } from './data.js';
 import { scoreHTML } from './matches.js';
+import { avHTML, avatarUrl, loadAvatars } from './avatar.js';
 
 /* ---------- Admin ---------- */
 export function renderAdmin() {
@@ -45,6 +46,7 @@ export function renderAdmin() {
           <div class="btn-row">
             <button class="btn small" data-act="rename" data-id="${p.id}">Átnevez</button>
             <button class="btn small" data-act="pin" data-id="${p.id}">PIN</button>
+            ${avatarUrl(p.id) ? `<button class="btn small" data-act="av-del" data-id="${p.id}" title="Profilkép törlése">📷✕</button>` : ''}
             ${p.id === state.me.id ? '' : `<button class="btn small danger" data-act="remove" data-id="${p.id}">✕</button>`}
           </div>
         </div>`).join('') || '<div class="empty">Nincs játékos.</div>'}
@@ -132,6 +134,14 @@ export function adminAction(act, id, refresh) {
         : 'Még nem játszott, ezért a fiókja véglegesen törlődik.',
       okText: 'Eltávolítás', danger: true,
       onOk: async () => { await rpc('admin_remove_player', { p_token: t, p_player_id: id }); await refresh('Eltávolítva.'); },
+    });
+  } else if (act === 'av-del') {
+    modal({
+      title: `${nameOf(id)} profilképe`,
+      body: `<div class="av-current">${avHTML(id, 'xl')}</div>`,
+      text: 'Ha nem odaillő, törölheted. Utána a kezdőbetűje látszik, és bármikor feltehet egy újat.',
+      okText: 'Kép törlése', danger: true,
+      onOk: async () => { await rpc('avatar_clear', { p_token: t, p_player: id }); await loadAvatars(); await refresh('Profilkép törölve.'); },
     });
   } else if (act === 'restore') {
     busy(null, async () => { await rpc('admin_restore_player', { p_token: t, p_player_id: id }); await refresh('Visszaállítva.'); });

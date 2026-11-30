@@ -23,9 +23,12 @@ A koli pingpong ELO-ranglistája. Telefonon a böngészőben megnyitva a
 | `js/profile.js` | Profil, ELO-grafikon |
 | `js/mystats.js` | Statisztikáim oldal |
 | `js/admin.js` | Admin oldal |
+| `js/avatar.js` | Profilképek: kiválasztás, kivágás, kicsinyítés, tárolás a telefonon |
 | `config.js` | A Supabase-projekt címe és nyilvános kulcsa |
 | `supabase/schema.sql` | Az adatbázis: táblák, ELO-számolás, belépés, admin funkciók (a kolis kód helyén itt csak egy helyőrző van, az igazi kódot az admin oldalon lehet állítani) |
 | `supabase/003_kihivas.sql` | Kihívások az adatbázisban (egyszer kell lefuttatni az SQL Editorban) |
+| `supabase/004_bajnoksag.sql` | Lánchíd Kupa (egyszer kell lefuttatni) |
+| `supabase/005_profilkep.sql` | Profilképek (egyszer kell lefuttatni) |
 | `.github/workflows/` | Napi ébresztő (hogy az ingyenes adatbázis ne aludjon el) és napi mentés a `backup/` mappába |
 | `icons/` | Kezdőképernyős ikonok |
 
