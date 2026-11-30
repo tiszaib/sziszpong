@@ -1111,20 +1111,15 @@ b.bt { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 19px; line-
 .input.mono { font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
 
 
-/* Rakpart: selejtező a hídra jutásért (a híd alatt, kőrakparton) */
-.rk { max-width: 520px; margin: 6px auto 10px; padding: 12px 12px 14px; border-radius: 14px; position: relative;
-  background: linear-gradient(#cfc2a0, #a89a76); color: #2b1d0e;
-  box-shadow: inset 0 2px 0 rgba(255,255,255,.35), inset 0 -3px 0 rgba(0,0,0,.25), 0 8px 18px rgba(0,0,0,.45); }
-.rk::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: .35;
-  background: repeating-linear-gradient(0deg, transparent 0 23px, rgba(60,45,20,.45) 23px 24px), repeating-linear-gradient(90deg, transparent 0 47px, rgba(60,45,20,.3) 47px 48px); }
-.rk-head { position: relative; display: flex; align-items: baseline; justify-content: center; gap: 10px; margin-bottom: 8px; }
-.rk-head b { font-family: 'Cormorant Garamond', Georgia, serif; font-variant: small-caps; font-size: 24px; letter-spacing: 2px; color: #3a2a10; }
-.rk-head small { font-family: 'Cormorant Garamond', Georgia, serif; font-style: italic; font-size: 15px; color: #5a4520; }
-.rk-list { position: relative; display: grid; gap: 8px; }
-.rk-game { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 2px 8px; align-items: center; }
-.rk-no { font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 700; font-size: 19px; color: #5a4520; text-align: right; }
-.rk-bn.bn { position: relative; padding: 4px 10px; color: var(--text, #f3ead2); }
-.rk-to { grid-column: 2; font-size: 13px; color: #4a3818; padding-left: 4px; } .rk-to b { color: #2b1d0e; }
+/* Rakpart: selejtező a hídra jutásért, a híd két partján */
+.br-svg .quay { fill: #3a3326; }
+.br-svg .quay-edge { stroke: #c9b07a; stroke-width: 3; opacity: .55; }
+.br-svg .rk-wire { fill: none; stroke: rgba(229,196,106,.55); stroke-width: 1.6; stroke-dasharray: 4 4; }
+.br-svg .rk-wire.won { stroke: #e5c46a; stroke-dasharray: none; stroke-width: 2.2; }
+.br-label.rk-label { color: #e8d6a6; }
+.bn.rk-bn { background: linear-gradient(#2b2a2a, #1a1814); border-color: #a8915c; padding: 2px 9px 2px 22px; }
+.bn.rk-bn .bn-p { font-size: 13px; }
+.rk-no { position: absolute; left: 6px; top: 50%; transform: translateY(-50%); font-family: 'Cormorant Garamond', Georgia, serif; font-style: normal; font-weight: 700; font-size: 14px; color: #c9b07a; }
 .proc-plan { margin: 10px auto 0; max-width: 320px; text-align: center; padding: 8px 10px; border-radius: 10px; border: 1px dashed rgba(120,80,30,.45); color: #2b1d0e; }
 .proc-plan small { display: block; color: #8a2a2a; letter-spacing: 1.5px; text-transform: uppercase; font-size: 11px; font-weight: 700; }
 .proc-plan div { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; font-size: 14px; margin: 3px 0; }

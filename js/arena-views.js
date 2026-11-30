@@ -175,12 +175,12 @@ function coin(id, i) {
 /* ---------------- Lánchíd-ágrajz: az ágak maguk a láncok ---------------- */
 // Kétoldalú ágrajz: a játékosok fele balról, fele jobbról halad befelé, a döntő középen, a két kapu között.
 // Ahol két lánc összeér, ott áll a pillér a következő meccsel. A győztes útja aranyban izzik.
-const BW = 104, BH = 50, BG = 46, PAD = 12, FW = 136, FH = 62;
+const BW = 104, BH = 50, BG = 46, PAD = 12, FW = 136, FH = 62, RKH = 46;
 function bridgeGeo() {
-  const R = rounds(); const side = R - 1;
-  const W = PAD * 2 + side * 2 * (BW + BG) + FW;
+  const R = rounds(); const side = R - 1; const Q = T.rkList ? BW + 34 : 0;   // Q: a két parti Rakpart szélessége
+  const W = PAD * 2 + side * 2 * (BW + BG) + FW + 2 * Q;
   const TOP = 30; const topY = TOP + 22 + BH / 2; const S = BH + 16;
-  const xOf = (r, s) => (s < 0 ? PAD + r * (BW + BG) : W - PAD - BW - r * (BW + BG));
+  const xOf = (r, s) => (s < 0 ? Q + PAD + r * (BW + BG) : W - Q - PAD - BW - r * (BW + BG));
   const pos = {}; let maxY = topY;
   for (let r = 0; r < side; r++) {
     const gs = T.games.filter((g) => g.r === r); const half = gs.length / 2;
@@ -197,8 +197,15 @@ function bridgeGeo() {
   const deckY = Math.max(maxY + BH / 2 + 34, topY + 150);
   pos[`${R - 1}:0`] = { x: W / 2 - FW / 2, y: deckY - FH / 2 - 28, w: FW, h: FH, s: 0 };
   if (T.bronze) pos['-1:0'] = { x: W / 2 - (BW + 12) / 2, y: deckY + 84, w: BW + 12, h: BH, s: 0 };
-  const H = deckY + (T.bronze ? 140 : 74);
-  return { R, side, W, H, deckY, topY, TOP, pos };
+  let H = deckY + (T.bronze ? 140 : 74);
+  // Rakpart-meccsek a két parton: a hídon lévő helyük mellé, egymásra csúszás nélkül
+  if (T.rkList) for (const s of [-1, 1]) {
+    const list = T.rkList.map((x) => ({ ...x, t: pos[x.to] })).filter((x) => x.t.s === s || (x.t.s === 0 && s < 0))
+      .map((x) => ({ ...x, y: x.t.y + (x.slot ? 26 : -26) })).sort((a, b) => a.y - b.y);
+    let last = -1e9;
+    for (const x of list) { x.y = Math.max(x.y, last + RKH + 8, topY - 10); last = x.y; pos[`rk:${x.g.i}`] = { x: s < 0 ? PAD : W - PAD - BW, y: x.y, w: BW, h: RKH, s, to: x.t, slot: x.slot }; H = Math.max(H, x.y + RKH / 2 + 18); }
+  }
+  return { R, side, W, H, deckY, topY, TOP, pos, Q };
 }
 const f1 = (n) => n.toFixed(1);
 function chainOf(geo, g) {
@@ -242,21 +249,6 @@ export function layoutOf(n) {
 // Rajzoláskor az első kört levesszük a hídról (az a Rakpart), a hidat egy körrel kisebbnek rajzoljuk.
 const rkGames = () => T.games.filter((g) => g.r === 0 && g.a && g.b).sort((a, b) => a.i - b.i);
 const hasRakpart = () => !T.inBridge && T.games.some((g) => g.r === 0 && (!g.a || !g.b)) && rkGames().length > 0;
-function rakpartHTML() {
-  const rk = rkGames(); const no = new Map(rk.map((g, k) => [g.i, k + 1]));
-  const foe = (g) => { const sib = gameAt(0, g.i ^ 1); return sib && (!sib.a || !sib.b) ? sib.a || sib.b : null; };
-  const nx = nextGame();
-  return `
-    <div class="rk">
-      <div class="rk-head"><b>Rakpart</b><small>Selejtező a hídra jutásért</small></div>
-      <div class="rk-list">${rk.map((g) => {
-        const side = (id, sc) => `<div class="bn-p ${g.w ? (g.w === id ? 'mw' : 'ml') : ''}"><span data-pid="${id}">${esc(nameOf(id))}</span>${sc != null ? `<b>${sc}</b>` : ''}</div>`;
-        const f = foe(g);
-        return `<div class="rk-game"><div class="rk-no">${no.get(g.i)}.</div><div class="bn rk-bn ${nx === g ? 'next' : ''} ${g.w ? 'done' : ''}" data-g="0:${g.i}">${side(g.a, g.sa)}${side(g.b, g.sb)}</div>
-          <div class="rk-to">${g.w ? `✓ <b>${esc(nameOf(g.w))}</b> a hídra lépett` : `A győztes a hídon: ${f ? `<b>${esc(nameOf(f))}</b> ellen` : 'a másik Rakpart-győztes ellen'}`}</div></div>`;
-      }).join('')}</div>
-    </div>`;
-}
 // a hídrajz Rakpart nélkül: az első kört kivesszük, a többit egy körrel lejjebb toljuk
 function bridgeWithRakpart() {
   const rk = rkGames(); const no = new Map(rk.map((g, k) => [g.i, k + 1]));
@@ -265,12 +257,33 @@ function bridgeWithRakpart() {
   T.games = saved.games.filter((g) => g.r !== 0).map((g) => (g.r === -1 ? g : {
     ...g, r: g.r - 1, o: `${g.r}:${g.i}`, rk: g.r === 1 ? [lbl(2 * g.i), lbl(2 * g.i + 1)] : null,
   }));
+  const nx = nextGame();
+  T.rkList = rk.map((g) => ({ g, to: `0:${g.i >> 1}`, slot: g.i % 2, next: nx === g }));
   T.size = saved.size / 2; T.inBridge = true;
-  try { return bridgeHTML(); } finally { T.size = saved.size; T.games = saved.games; T.inBridge = false; }
+  try { return bridgeHTML(); } finally { T.size = saved.size; T.games = saved.games; T.inBridge = false; T.rkList = null; }
 }
 function bridgeHTML() {
-  const geo = bridgeGeo(); const { R, side, W, H, deckY, pos } = geo;
-  let chains = ''; let towers = ''; let labels = '';
+  const geo = bridgeGeo(); const { R, side, W, H, deckY, pos, Q } = geo;
+  let chains = ''; let towers = ''; let labels = ''; let quay = ''; let rkNodes = '';
+  if (T.rkList) {
+    // a két part: kőfal lépcsővel, rajta a Rakpart-meccsek; a győztes vékony aranyszálon lép a hídra
+    for (const s of [-1, 1]) {
+      const x0 = s < 0 ? 0 : W - Q - 6; const w = Q + 6;
+      quay += `<rect class="quay" x="${x0}" y="0" width="${w}" height="${H}"/><rect x="${x0}" y="0" width="${w}" height="${H}" fill="url(#br-brick)"/>
+        <path class="quay-edge" d="M${s < 0 ? w : x0} 0V${H}"/>`;
+      labels += `<div class="br-label rk-label" style="left:${f1(x0)}px;width:${w}px;top:${geo.TOP - 24}px">Rakpart</div>`;
+    }
+    let no = 0;
+    for (const x of T.rkList) {
+      const p = pos[`rk:${x.g.i}`]; const t = p.to; no++;
+      const x1 = p.s < 0 ? p.x + p.w : p.x; const y1 = p.y;
+      const x2 = t.s < 0 || t.s === 0 && p.s < 0 ? t.x : t.x + t.w; const y2 = t.y + (p.slot ? 12 : -12);
+      const mx = (x1 + x2) / 2;
+      chains += `<path class="rk-wire ${x.g.w ? 'won' : ''}" d="M${f1(x1)} ${f1(y1)}C${f1(mx)} ${f1(y1)} ${f1(mx)} ${f1(y2)} ${f1(x2)} ${f1(y2)}"/>`;
+      const g = x.g; const side2 = (id, sc) => `<div class="bn-p ${g.w ? (g.w === id ? 'mw' : 'ml') : ''}"><span data-pid="${id}">${esc(nameOf(id))}</span>${sc != null ? `<b>${sc}</b>` : ''}</div>`;
+      rkNodes += `<div class="bn rk-bn ${x.next ? 'next' : ''} ${g.w ? 'done' : ''}" data-g="0:${g.i}" style="left:${f1(p.x)}px;top:${f1(p.y - p.h / 2)}px;width:${p.w}px;height:${p.h}px"><i class="rk-no">${no}.</i>${side2(g.a, g.sa)}${side2(g.b, g.sb)}</div>`;
+    }
+  }
   for (const g of T.games.filter((x) => x.r >= 0 && x.r < R - 1)) {
     const { d, susp } = chainOf(geo, g); const key = `${g.r}:${g.i}`;
     chains += `<path class="susp" d="${susp}"/><path class="ch-base" d="${d}"/><path class="ch-link ${g.w ? 'won' : ''}" d="${d}"/>${g.w ? `<path class="ch-glow" data-c="${key}" pathLength="1" d="${d}"/>` : ''}`;
@@ -294,21 +307,23 @@ function bridgeHTML() {
       <svg class="br-svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">
         <defs>
           <linearGradient id="br-st" x1="0" x2="1"><stop offset="0" stop-color="#9a8e70"/><stop offset=".35" stop-color="#d8ccaa"/><stop offset="1" stop-color="#7d7258"/></linearGradient>
+          <pattern id="br-brick" width="44" height="22" patternUnits="userSpaceOnUse"><path d="M0 .5H44M0 11.5H44M.5 0V11M22.5 11V22" stroke="#5a4a30" stroke-width="1" opacity=".45" fill="none"/></pattern>
           <linearGradient id="br-river" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#1b2b52"/><stop offset="1" stop-color="#0a1226"/></linearGradient>
           <linearGradient id="br-deck" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#f6dd8c"/><stop offset=".5" stop-color="#b8862b"/><stop offset="1" stop-color="#5a3d0c"/></linearGradient>
           <pattern id="br-rail" width="7" height="12" patternUnits="userSpaceOnUse"><rect x="2.5" width="2" height="12" fill="#c9a24a"/></pattern>
           <filter id="br-glow" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="2.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
         </defs>
         <rect x="0" y="${deckY + 8}" width="${W}" height="${H - deckY - 8}" fill="url(#br-river)"/>
+        ${quay}
         <g class="waves">${Array.from({ length: 7 }, (_, k) => { const y = deckY + 22 + k * 15; return `<path d="M0 ${y}${Array.from({ length: Math.ceil(W / 40) }, (__, q) => ` q10 ${k % 2 ? 3 : -3} 20 0 t20 0`).join('')}"/>`; }).join('')}</g>
         ${towers}
-        <rect class="st" x="0" y="${deckY - 2}" width="34" height="${H - deckY + 2}"/><rect class="st" x="${W - 34}" y="${deckY - 2}" width="34" height="${H - deckY + 2}"/>
+        <rect class="st" x="${Q}" y="${deckY - 2}" width="34" height="${H - deckY + 2}"/><rect class="st" x="${W - Q - 34}" y="${deckY - 2}" width="34" height="${H - deckY + 2}"/>
         <g class="chains">${chains}</g>
-        <rect x="0" y="${deckY - 12}" width="${W}" height="12" fill="url(#br-rail)" opacity=".75"/>
-        <rect x="0" y="${deckY - 13}" width="${W}" height="2.2" fill="#e5c46a"/>
-        <rect x="0" y="${deckY}" width="${W}" height="9" fill="url(#br-deck)"/>
+        <rect x="${Q}" y="${deckY - 12}" width="${W - 2 * Q}" height="12" fill="url(#br-rail)" opacity=".75"/>
+        <rect x="${Q}" y="${deckY - 13}" width="${W - 2 * Q}" height="2.2" fill="#e5c46a"/>
+        <rect x="${Q}" y="${deckY}" width="${W - 2 * Q}" height="9" fill="url(#br-deck)"/>
       </svg>
-      ${labels}${nodes}
+      ${labels}${nodes}${rkNodes}
     </div></div>
     <p class="br-hint">‹ húzd oldalra a hidat ›</p>`;
 }
@@ -328,7 +343,7 @@ function bracketView() {
       ${nx ? `<div class="br-next"><small>${isFinal(nx) ? '⚔️ A DÖNTŐ' : nx.r === -1 ? 'Bronzmeccs' : 'Következő meccs · ' + roundName(nx.r)}</small><div class="nx-vs"><div class="nx-p"><b>${nm(nx.a)}</b><span>ELO ${playerById(nx.a)?.elo ?? '–'}</span></div><i>vs</i><div class="nx-p"><b>${nm(nx.b)}</b><span>ELO ${playerById(nx.b)?.elo ?? '–'}</span></div></div>
         <div class="nx-stake">${stakeOf(nx)}</div>
         <button type="button" class="btn ar-gold sm" data-ar-rec="${nx.r}:${nx.i}">Eredmény rögzítése</button></div>` : ''}
-      ${hasRakpart() ? bridgeWithRakpart() + rakpartHTML() : bridgeHTML()}
+      ${hasRakpart() ? bridgeWithRakpart() : bridgeHTML()}
       ${isBoss() && T.status === 'running' ? `<button type="button" class="ar-link" data-ar-manage>${state.me.is_admin ? '🛠 Kupa kezelése (admin)' : '🛠 Kupa kezelése (kiíró)'}</button>` : ''}
       ${szechenyi('', 'running', 'small play')}
       ${orn}
