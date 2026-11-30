@@ -3,6 +3,7 @@ import { $app, activePlayers, busy, byName, dateTime, esc, kindLabel, modal, nam
 import { gamesOf, loadAll } from './data.js';
 import { scoreHTML } from './matches.js';
 import { avHTML, avatarUrl, loadAvatars } from './avatar.js';
+import { loadPushConfig, makeVapidKeys } from './push.js';
 
 /* ---------- Admin ---------- */
 export function renderAdmin() {
@@ -37,6 +38,23 @@ export function renderAdmin() {
       <button class="btn" type="submit">Kód cseréje</button>
       <p class="hint">Csak az új regisztrációkhoz kell, a már bent lévőket nem érinti.</p>
     </form>
+
+    ${state.push.enabled ? `
+    <div class="section-title">Értesítések</div>
+    <div class="card" id="push-admin">
+      <p class="hint" style="margin-top:0">${state.push.key ? '✅ Be van állítva. Új kulcspárt csak akkor készíts, ha a régi elveszett: utána mindenkinek újra be kell kapcsolnia az értesítést.' : 'Még nincs beállítva. Készíts egy kulcspárt, és kövesd a PR leírását.'}</p>
+      <button class="btn block" type="button" id="vapid-make">🔑 Kulcspár készítése</button>
+      <div id="vapid-out" hidden>
+        <label class="field"><span>VAPID_PUBLIC_KEY (nyilvános)</span><input class="input mono" id="vapid-pub" readonly></label>
+        <label class="field"><span>VAPID_PRIVATE_KEY (privát, SOHA ne küldd el senkinek)</span><input class="input mono" id="vapid-priv" readonly></label>
+        <div class="btn-row">
+          <button class="btn small" type="button" data-copy="vapid-pub">Nyilvános másolása</button>
+          <button class="btn small" type="button" data-copy="vapid-priv">Privát másolása</button>
+        </div>
+        <p class="hint">1. Mindkettőt tedd be a Supabase-ben: Edge Functions → Secrets, ezekkel a nevekkel.<br>2. Utána nyomd meg ezt: a nyilvános kulcs az appba kerül, a privát sehova nem mentődik, ha elhagyod az oldalt, eltűnik.</p>
+        <button class="btn primary block" type="button" id="vapid-save">Nyilvános kulcs mentése az appba</button>
+      </div>
+    </div>` : ''}
 
     <div class="section-title">Játékosok (${act.length})</div>
     <div class="card" style="padding:4px 16px">
@@ -100,6 +118,27 @@ export function renderAdmin() {
       toast('Új kolis kód beállítva.', 'ok');
     });
   };
+
+  const vm = $app.querySelector('#vapid-make');
+  if (vm) vm.onclick = () => busy(vm, async () => {
+    const k = await makeVapidKeys();
+    $app.querySelector('#vapid-pub').value = k.publicKey;
+    $app.querySelector('#vapid-priv').value = k.privateKey;
+    $app.querySelector('#vapid-out').hidden = false;
+  });
+  $app.querySelectorAll('[data-copy]').forEach((b) => {
+    b.onclick = async () => {
+      const v = $app.querySelector('#' + b.dataset.copy).value;
+      try { await navigator.clipboard.writeText(v); toast('Kimásolva.', 'ok'); } catch { $app.querySelector('#' + b.dataset.copy).select(); toast('Jelöld ki és másold ki kézzel.'); }
+    };
+  });
+  const vs = $app.querySelector('#vapid-save');
+  if (vs) vs.onclick = () => busy(vs, async () => {
+    await rpc('admin_set_push_key', { p_token: state.token, p_key: $app.querySelector('#vapid-pub').value });
+    await loadPushConfig();
+    toast('Elmentve. Most már bekapcsolható az értesítés.', 'ok');
+    renderAdmin();
+  });
 
   const more = $app.querySelector('#more-matches');
   if (more) more.onclick = () => { state.adminMatchLimit += 30; renderAdmin(); };
