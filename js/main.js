@@ -9,6 +9,7 @@ import { setChallengeRefresh, tickTimers } from './challenge.js';
 import { loadTour, readTourCache } from './tournament.js';
 import { arenaLive } from './arena.js';
 import { loadAvatars, readAvatarCache } from './avatar.js';
+import { loadPushConfig, pushSync, registerSW } from './push.js';
 
 /* ------------------------------------------------------------------
    4. Élő frissítés és indulás
@@ -126,7 +127,7 @@ export async function init() {
     // azonnal rajzolunk a telefonon tárolt adatokból, a friss adat a háttérben jön
     hydrate(cached);
     state.me = cachedMe;
-    sync = Promise.all([loadAll(), checkMe(), loadTour(), loadAvatars().catch(() => false)]);
+    sync = Promise.all([loadAll(), checkMe(), loadTour(), loadAvatars().catch(() => false), loadPushConfig().catch(() => {})]);
   } else {
     try {
       await loadAll();
@@ -136,8 +137,9 @@ export async function init() {
     }
     try { await checkMe(); } catch { state.me = null; }
     try { await loadTour(); } catch { /* a Bajnokság később betölt */ }
-    // a képek nem tartják fel az indulást: ha megjöttek, újrarajzolunk
+    // a képek és az értesítések beállítása nem tartják fel az indulást
     loadAvatars().then((ch) => { if (ch) rerenderIfLive(); }).catch(() => {});
+    loadPushConfig().then(() => { rerenderIfLive(); pushSync().catch(() => {}); }).catch(() => {});
   }
 
   // különdíj- és achievement-ikonok: koppintásra magyarázat (a sor linkje helyett)
@@ -154,12 +156,13 @@ export async function init() {
   setInterval(() => { if (!document.hidden && tickTimers()) rerenderIfLive(); }, 60000);
 
   subscribe();
+  registerSW();
   window.addEventListener('hashchange', () => { state.profileKind = 'singles'; route(); window.scrollTo(0, 0); });
   document.addEventListener('visibilitychange', onVisibility);
   route();
   if (sync) {
     const wasMe = state.me?.id;
-    sync.then(() => { if (state.me?.id !== wasMe) route(); else rerenderIfLive(); })
+    sync.then(() => { if (state.me?.id !== wasMe) route(); else rerenderIfLive(); pushSync().catch(() => {}); })
       .catch(() => toast('Nincs net, a legutóbb betöltött adatokat látod.'));
   }
 }

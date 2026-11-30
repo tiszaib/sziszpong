@@ -9,6 +9,7 @@ import { duration } from './mystats.js';
 import { bindChallenges, challengeButtonHTML } from './challenge.js';
 import { chronicle, defender, laurelHTML, loadArchive } from './tournament.js';
 import { avHTML, openAvatarMenu } from './avatar.js';
+import { bindPushCard, pushCardHTML, pushOnLogout } from './push.js';
 
 /* ---------- Profil ---------- */
 export function renderProfile(id) {
@@ -90,6 +91,7 @@ export function renderProfile(id) {
 
     ${recent.length ? `<div class="section-title">Utolsó meccsek</div>${matchListByDay(recent)}` : ''}
 
+    ${own ? pushCardHTML() : ''}
     ${own ? `
       <div class="section-title">Fiók</div>
       <div class="stack">
@@ -121,12 +123,14 @@ export function renderProfile(id) {
 
   bindMatchCards();
   if (!own) bindChallenges($app, p.id);
+  else bindPushCard($app).then(fit);
   // a krónikához a lezárt kupák kellenek (a telefon csak az újakat kéri le)
   loadArchive().then((ch) => { if (ch && state.view === 'profile' && (location.hash.split('/')[2] || state.me.id) === p.id) { const y = window.scrollY; renderProfile(id); window.scrollTo(0, y); } }).catch(() => {});
   const ae = $app.querySelector('#av-edit');
   if (ae) ae.onclick = () => openAvatarMenu(() => { const y = window.scrollY; renderProfile(id); window.scrollTo(0, y); });
   const lo = $app.querySelector('#logout');
   if (lo) lo.onclick = async () => {
+    await pushOnLogout();
     try { await sb.rpc('logout', { p_token: state.token }); } catch { /* mindegy */ }
     localLogout();
     toast('Kijelentkeztél.');

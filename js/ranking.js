@@ -5,6 +5,7 @@ import { awardIcons } from './honors-ui.js';
 import { bindChallenges, challengeCardHTML, inLiveChallenge } from './challenge.js';
 import { defender, laurelHTML } from './tournament.js';
 import { avHTML } from './avatar.js';
+import { bindPushAsk, pushAskHTML } from './push.js';
 
 /* ---------- Ranglisták (egyéni és páros) ---------- */
 export function renderRanking(kind) {
@@ -29,6 +30,7 @@ export function renderRanking(kind) {
 
   $app.innerHTML = `
     ${challengeCardHTML()}
+    ${pushAskHTML()}
     ${newsVisible() ? `<div class="news"><span class="news-label">HÍR ÉS QUOTE</span>${esc(state.news.text)}</div>` : ''}
     <h1 class="page-title">${kind === 'doubles' ? 'Páros ranglista' : 'Egyéni ranglista'}</h1>
     <p class="page-sub">${list.length} játékos · ${nMatches} meccs</p>
@@ -47,4 +49,5 @@ export function renderRanking(kind) {
       : `<div class="card empty"><span class="big">🏓</span>${kind === 'doubles' ? 'Még nem volt páros meccs. A ＋ gombbal rögzíthetsz egyet.' : 'Még senki nincs a listán.'}</div>`}
   `;
   bindChallenges($app);
+  bindPushAsk($app);
 }
