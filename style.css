@@ -848,7 +848,7 @@ body.arena .chip.active { background: var(--gold); color: #24180a; border-color:
 .ar.champ { cursor: pointer; transition: opacity .45s ease, transform .45s ease; }
 .ar.champ.leaving { opacity: 0; transform: translateY(-8px); }
 .champ-timer { margin: 14px auto 0; max-width: 220px; text-align: center; }
-.champ-timer i { display: block; height: 3px; border-radius: 2px; background: linear-gradient(90deg, #a3792a, #e2bd55); transform-origin: left; animation: champHold var(--hold, 8s) linear both; }
+.champ-timer i { display: block; height: 3px; border-radius: 2px; background: linear-gradient(90deg, #a3792a, #e2bd55); transform-origin: left; animation: champHold var(--hold, 16s) linear both; }
 .champ-timer span { display: block; margin-top: 6px; font-size: 12px; color: var(--muted); }
 @keyframes champHold { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 .champ-sub { color: var(--muted); font-style: italic; font-family: 'Cormorant Garamond', Georgia, serif; font-size: 18px; margin-bottom: 10px; }

@@ -301,7 +301,7 @@ function fitBridge(smooth) {
 
 // a bajnok-képernyő egyszer látszik (kupánként), utána a fül alapnézete jön, a "Legutóbbi bajnok" kártyával
 const CHAMP_SEEN = 'sziszpong.champSeen';
-const CHAMP_HOLD = 8000;   // ennyi ideig marad kint a "Bajnokunk" képernyő
+const CHAMP_HOLD = 16000;  // ennyi ideig marad kint a "Bajnokunk" képernyő
 const champSeen = () => { try { return JSON.parse(localStorage.getItem(CHAMP_SEEN) || '[]'); } catch { return []; } };
 const markChampSeen = (id) => { try { if (!champSeen().includes(id)) localStorage.setItem(CHAMP_SEEN, JSON.stringify([...champSeen(), id].slice(-30))); } catch { /* nem baj */ } };
 let champTimer = 0;
