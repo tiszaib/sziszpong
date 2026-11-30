@@ -105,24 +105,24 @@ function emptyView() {
 }
 
 function procView() {
-  const mine = T.entries.includes(me()); const cap = T.cap || 32; const n = T.entries.length; const full = n >= cap;
+  const mine = T.entries.includes(me()); const C = T.size < 32 ? T.size : 0; const cap = C || 32; const n = T.entries.length; const full = n >= cap;   // jelentkezéskor a size a létszámkorlát
   // a jelentkezettek érméi, utánuk egy üres "szabad" érme (korlátnál a maradék helyek)
-  const slots = [...T.entries, ...Array.from({ length: full ? 0 : T.cap ? Math.min(cap - n, 4) : 1 })];
+  const slots = [...T.entries, ...Array.from({ length: full ? 0 : C ? Math.min(cap - n, 4) : 1 })];
   const lay = layoutOf(Math.max(n, 4));
   return `
     <section class="ar">
       ${head('Lánchíd Kupa', 'Kiáltvány')}
-      ${szechenyi(full ? 'Betelt!' : T.cap ? `Még<b class="sg-n">${cap - n}</b>szabad<br>hely` : `Már<b class="sg-n">${n}</b>nevező`, 'reg', 'small')}
+      ${szechenyi(full ? 'Betelt!' : C ? `Még<b class="sg-n">${cap - n}</b>szabad<br>hely` : `Már<b class="sg-n">${n}</b>nevező`, 'reg', 'small')}
       <div class="proc">
         <div class="proc-top">KIÁLTVÁNY</div>
-        <p class="proc-lead">Lánchíd Kupát hirdet <b>${esc(nameOf(T.by))}</b>.<br>${T.cap ? `legfeljebb ${T.cap} fő` : '4–32 fő'} · egyenes kieséses${T.bronze ? ' · bronzmeccs' : ''}</p>
+        <p class="proc-lead">Lánchíd Kupát hirdet <b>${esc(nameOf(T.by))}</b>.<br>${C ? `legfeljebb ${C} fő` : '4–32 fő'} · egyenes kieséses${T.bronze ? ' · bronzmeccs' : ''}</p>
         ${T.msg ? `<p class="proc-msg">„${esc(T.msg)}”</p>` : ''}
         <div class="proc-dl">Jelentkezés még <b class="proc-left">${left(T.deadline)}</b></div>
         ${COIN_DEFS}
         <div class="proc-slots ${slots.length <= 4 ? 's4' : ''}">
           ${slots.map((id, i) => coin(id, i)).join('')}
         </div>
-        <div class="proc-count">${n}${T.cap ? ' / ' + T.cap : ''} jelentkező</div>
+        <div class="proc-count">${n}${C ? ' / ' + C : ''} jelentkező</div>
         ${n >= 4 ? `<div class="proc-plan"><small>Ha most sorsolnánk</small><div><span><b>${lay.direct}</b> egyenesen a hídra</span>${lay.rk ? `<span><b>${lay.rk * 2}</b> a Rakparton (${lay.rk} meccs)</span>` : ''}</div><em>${lay.bridge} fős híd${lay.rk ? ' · a Rakpart győztesei töltik fel' : ''}</em></div>` : ''}
         <div class="seal" aria-hidden="true"><span>SZ</span></div>
       </div>
@@ -518,11 +518,15 @@ const artOf = (n, a) => { n = +n; const az = n === 1 || n === 5 || (n >= 50 && n
 const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 
 const TPL = {
+  // ha Tiszu nyer (a fejlesztő): főcím + alcím
+  tiszu: ['RENDKÍVÜLI KIADÁS! Tiszu a saját szerkezetét is meghódította.', 'A nagy tiszteletnek örvendő közgazdász határozottan tagadja, hogy belenyúlt volna a kódba.'],
   head: {
     normal: ['{W} a Lánchíd Kupa bajnoka!', '{W} elvitte a kupát!', 'Új név a kupán: {W}!', '{W} felért a híd tetejére!', 'Éljen {W}, a bajnok!', '{W} emelte magasba a serleget!'],
     repeat: ['Ismét {W}!', '{W} megvédte a címét!', 'A trón marad: {W} újra bajnok!', 'Nincs új a nap alatt: megint {W}!'],
     first: ['{W} első kupagyőzelme!', 'Megszületett egy bajnok: {W}!', '{W} először emelhette a magasba a kupát!'],
     dynasty: ['{W}-korszak a KGY-teremben?', 'Megállíthatatlan: {W} {N}. kupája!', 'Dinasztia születik: {W} immár {N}-szoros bajnok!'],
+    // a legkisebb ELO-jú nevező nyert: 25% eséllyel ez a főcím
+    miracle: ['Csoda a Duna-parton: a statisztikusok újraszámolják az esélyeket.', 'Széchenyi: „Ezt én sem láttam jönni.”'],
     underdog: ['Senki sem számított rá: {W} a bajnok!', 'Hamupipőke-történet: {W} nyert!', 'Borult a papírforma: {W} a bajnok!', 'A sötét ló befutott: {W}!'],
     favourite: ['A papírforma érvényesült: {W} a bajnok!', 'Nem volt meglepetés: {W} nyert!', 'A legerősebb jutott fel a csúcsra: {W}!'],
     organizer: ['A kiíró maga vitte el: {W}!', 'Kiírta, megnyerte: {W}!', 'Házigazda-győzelem: {W} a bajnok!', 'A kiíró kupát nyert: {W}!'],
@@ -614,10 +618,12 @@ const TPL = {
     ],
   },
 };
-const stageTo = (r, R) => { const k = R - 1 - r; return k === 0 ? 'a döntőbe' : k === 1 ? 'az elődöntőbe' : k === 2 ? 'a negyeddöntőbe' : 'a második körbe'; };
-const stageIn = (r, R) => { if (r === -1) return 'a bronzmeccsen'; const k = R - 1 - r; return k === 0 ? 'a döntőben' : k === 1 ? 'az elődöntőben' : k === 2 ? 'a negyeddöntőben' : 'az első körben'; };
+let rkNews = false;   // a hírmotor éppen Rakpartos kupáról ír
+const stageTo = (r, R) => { if (rkNews && r === 0) return 'a Rakpartra'; const k = R - 1 - r; return k === 0 ? 'a döntőbe' : k === 1 ? 'az elődöntőbe' : k === 2 ? 'a negyeddöntőbe' : 'a második körbe'; };
+const stageIn = (r, R) => { if (r === -1) return 'a bronzmeccsen'; if (rkNews && r === 0) return 'a Rakparton'; const k = R - 1 - r; return k === 0 ? 'a döntőben' : k === 1 ? 'az elődöntőben' : k === 2 ? 'a negyeddöntőben' : 'az első körben'; };
 function newsOf(c) {
   const pick = picker(c.id + c.at);
+  rkNews = c.games.some((g) => g.r === 0 && (!g.a || !g.b)) && c.games.some((g) => g.r === 0 && g.a && g.b && !g.wo);
   const R = Math.log2(c.size); const fin = c.games.find((g) => g.r === R - 1); const W = c.champion; const L = fin.w === fin.a ? fin.b : fin.a;
   const nm = nameOf; const sc = (g) => `${g.sa}:${g.sb}`;
   const scW = (g) => (g.w === g.a ? `${g.sa}:${g.sb}` : `${g.sb}:${g.sa}`);   // a győztes pontja elöl
@@ -635,9 +641,13 @@ function newsOf(c) {
   let hk = 'normal';
   if (titles >= 3) hk = 'dynasty'; else if (prevChamp === W) hk = 'repeat'; else if (seedPos >= Math.ceil(c.entries.length / 2)) hk = 'underdog';
   else if (titles === 1 && prev.length && pick([0, 1])) hk = 'first'; else if (seedPos === 0 && pick([0, 1])) hk = 'favourite'; else if (W === c.by && pick([0, 1])) hk = 'organizer';
-  const head = fill(pick(TPL.head[hk]), { W: nm(W), N: titles });
+  let head = fill(pick(TPL.head[hk]), { W: nm(W), N: titles });
   const fd = Math.abs(fin.sa - fin.sb);
-  const deck = fill(pick(TPL.deck[fin.wo ? 'walkover' : Math.max(fin.sa, fin.sb) > 11 ? 'close' : fd >= 7 ? 'blowout' : 'normal']), { A: nm(W), B: nm(L), S: scW(fin), L: nm(L), W: nm(W) });   // a győztes elöl
+  let deck = fill(pick(TPL.deck[fin.wo ? 'walkover' : Math.max(fin.sa, fin.sb) > 11 ? 'close' : fd >= 7 ? 'blowout' : 'normal']), { A: nm(W), B: nm(L), S: scW(fin), L: nm(L), W: nm(W) });   // a győztes elöl
+  // húsvéti tojások: külön „kockával”, hogy a többi cikk ne változzon tőlük
+  const egg = picker(c.id + 'tojás');
+  if (nm(W) === 'Tiszu') [head, deck] = TPL.tiszu;
+  else if (c.entries.length >= 4 && seedPos === c.entries.length - 1 && egg([1, 2, 3, 4]) === 1) head = egg(TPL.head.miracle);
   // hírek: minden felismert helyzet egy jelölt, fontossági sorrendben; a végén legfeljebb 5 kerül be
   const cand = [];
   const used = new Set();
@@ -713,7 +723,7 @@ function frontPage(c) {
         </div>
         <button type="button" class="hl-bridge-btn" data-hl-bridge>${showBridge ? 'A híd elrejtése' : 'A teljes híd megtekintése ›'}</button>
       </article>
-      ${showBridge ? withCup(c, () => bridgeHTML()) : ''}
+      ${showBridge ? withCup(c, () => (hasRakpart() ? bridgeWithRakpart() : bridgeHTML())) : ''}
       ${orn}
     </section>`;
 }

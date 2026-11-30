@@ -137,7 +137,7 @@ export function renderNewMatch() {
     const live = !dbl && full && !f.tg ? liveChallenge(f.sides[0][0], f.sides[1][0]) : null;
     f.ch = live && !f.chOff.has(live.id) ? live : null;
     const box = $app.querySelector('#chbox');
-    const stage = (t) => (t.game.r === -1 ? 'bronzmeccs' : ['a döntő · 2x pont', 'elődöntő', 'negyeddöntő', 'nyolcaddöntő'][Math.log2(t.cup.size) - 1 - t.game.r]);
+    const stage = (t) => (t.game.r === -1 ? 'bronzmeccs' : t.game.r === 0 && t.cup.games.some((g) => g.r === 0 && (!g.a || !g.b)) ? 'Rakpart' : ['a döntő', 'elődöntő', 'negyeddöntő', 'nyolcaddöntő'][Math.log2(t.cup.size) - 1 - t.game.r] || 'első kör');
     box.innerHTML = tour ? `
       <button type="button" class="ch-toggle tour-toggle ${f.tg ? '' : 'off'}" id="tgsw" role="switch" aria-checked="${!!f.tg}">
         <span><b>🏆 Bajnoki meccs</b><small>Lánchíd Kupa · ${f.tg ? stage(tour) : 'kikapcsolva, sima meccs'}</small></span><span class="sw"></span>
