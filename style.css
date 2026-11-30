@@ -919,9 +919,10 @@ body.arena .chip.active { background: var(--gold); color: #24180a; border-color:
 .br-pan { position: relative; margin: 0 auto; }
 .br-svg { position: absolute; inset: 0; filter: drop-shadow(0 8px 14px rgba(0,0,0,.45)); }
 .br-svg .st { fill: url(#br-st); stroke: #4a4232; stroke-width: 1; }
-.br-svg .st2 { fill: #b8ab88; stroke: #4a4232; stroke-width: 1; }
+.br-svg .st2 { fill: #c9a96e; stroke: #4a4232; stroke-width: 1; }
 .br-svg .pil { stroke: rgba(255,250,230,.35); stroke-width: 2; fill: none; }
-.br-svg .waves path { fill: none; stroke: rgba(229,196,106,.13); stroke-width: 1.2; }
+.br-svg .waves path { fill: none; stroke: rgba(246,221,140,.08); stroke-width: 1.2; }
+.br-svg .tower, .br-svg > .st { filter: url(#br-paint); }
 .br-svg .susp { stroke: rgba(229,196,106,.42); stroke-width: 1; fill: none; }
 .br-svg .ch-base { fill: none; stroke: #2e2209; stroke-width: 6; stroke-linecap: round; }
 .br-svg .ch-link { fill: none; stroke: #8f6c27; stroke-width: 3.6; stroke-dasharray: 7 2.6; }
@@ -931,7 +932,7 @@ body.arena .chip.active { background: var(--gold); color: #24180a; border-color:
 @keyframes ignite { from { stroke-dashoffset: 1; stroke-width: 5; } 70% { stroke-width: 4; } }
 .br-label { position: absolute; text-align: center; font-family: 'Cormorant Garamond', Georgia, serif; font-variant: small-caps; letter-spacing: 1.2px; font-weight: 700; color: var(--gold); font-size: 15px; white-space: nowrap; text-shadow: 0 1px 6px rgba(0,0,0,.8); }
 .br-label.fin { color: #fff1bd; font-size: 16px; letter-spacing: 2px; }
-.br-label.brz { color: #d9a46a; font-size: 14px; }
+.br-label.brz { color: #f0c48e; font-size: 14px; } .br-label.brz, .br-label.fin { text-shadow: 0 0 6px #0a1226, 0 0 12px #0a1226, 0 1px 3px #000; }
 .br-hint { margin: 2px 0 0; font-family: 'Cormorant Garamond', Georgia, serif; font-style: italic; color: var(--muted); font-size: 15px; }
 .bn { position: absolute; display: grid; align-content: center; padding: 3px 9px; border-radius: 9px; text-align: left; z-index: 1;
   background: linear-gradient(#1d2d56, #0f1933); border: 1.5px solid #b08a3a;
@@ -1110,3 +1111,23 @@ b.bt { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 19px; line-
 .push-card .hint { margin: 0; }
 .input.mono { font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
 
+
+/* Rakpart: selejtező a hídra jutásért (a híd alatt, kőrakparton) */
+.rk { max-width: 520px; margin: 6px auto 10px; padding: 12px 12px 14px; border-radius: 14px; position: relative;
+  background: linear-gradient(#cfc2a0, #a89a76); color: #2b1d0e;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.35), inset 0 -3px 0 rgba(0,0,0,.25), 0 8px 18px rgba(0,0,0,.45); }
+.rk::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: .35;
+  background: repeating-linear-gradient(0deg, transparent 0 23px, rgba(60,45,20,.45) 23px 24px), repeating-linear-gradient(90deg, transparent 0 47px, rgba(60,45,20,.3) 47px 48px); }
+.rk-head { position: relative; display: flex; align-items: baseline; justify-content: center; gap: 10px; margin-bottom: 8px; }
+.rk-head b { font-family: 'Cormorant Garamond', Georgia, serif; font-variant: small-caps; font-size: 24px; letter-spacing: 2px; color: #3a2a10; }
+.rk-head small { font-family: 'Cormorant Garamond', Georgia, serif; font-style: italic; font-size: 15px; color: #5a4520; }
+.rk-list { position: relative; display: grid; gap: 8px; }
+.rk-game { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 2px 8px; align-items: center; }
+.rk-no { font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 700; font-size: 19px; color: #5a4520; text-align: right; }
+.rk-bn.bn { position: relative; padding: 4px 10px; color: var(--text, #f3ead2); }
+.rk-to { grid-column: 2; font-size: 13px; color: #4a3818; padding-left: 4px; } .rk-to b { color: #2b1d0e; }
+.proc-plan { margin: 10px auto 0; max-width: 320px; text-align: center; padding: 8px 10px; border-radius: 10px; border: 1px dashed rgba(120,80,30,.45); color: #2b1d0e; }
+.proc-plan small { display: block; color: #8a2a2a; letter-spacing: 1.5px; text-transform: uppercase; font-size: 11px; font-weight: 700; }
+.proc-plan div { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; font-size: 14px; margin: 3px 0; }
+.proc-plan em { font-family: 'Cormorant Garamond', Georgia, serif; color: #5a4520; font-size: 16px; }
+.ar-note { display: block; margin-top: 4px; color: var(--muted); font-size: 12px; }

@@ -36,8 +36,12 @@ const ROMAN = [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [9
 const roman = (n) => ROMAN.reduce((s, [v, r]) => { while (n >= v) { s += r; n -= v; } return s; }, '');
 const romanDate = (d) => { d = new Date(d); return `${roman(d.getFullYear())}. ${roman(d.getMonth() + 1)}. ${d.getDate()}.`; };
 const rounds = () => Math.log2(T.size);
-const roundName = (r) => { const k = rounds() - 1 - r; return k === 0 ? 'Döntő' : k === 1 ? 'Elődöntő' : k === 2 ? 'Negyeddöntő' : `${roman(r + 1)}. forduló`; };
-const nm = (id, g) => (id ? esc(nameOf(id)) : g && g.r === 0 ? '<i>erőnyerő</i>' : '<i>?</i>');
+const roundName = (r) => {
+  const rk = hasRakpart(); if (rk && r === 0) return 'Rakpart';
+  const k = rounds() - 1 - r; const n = rk ? r : r + 1;   // Rakpartnál a híd első köre az I. forduló
+  return k === 0 ? 'Döntő' : k === 1 ? 'Elődöntő' : k === 2 ? 'Negyeddöntő' : k === 3 ? 'Nyolcaddöntő' : `${roman(n)}. forduló`;
+};
+const nm = (id, g, k) => (id ? esc(nameOf(id)) : g && g.rk && k != null ? `<i>${g.rk[k]}</i>` : g && g.r === 0 ? '<i>erőnyerő</i>' : '<i>?</i>');
 const me = () => state.me?.id;
 const isBoss = () => !!state.me && (state.me.is_admin || T.by === me());
 const gameAt = (r, i) => T.games.find((g) => g.r === r && g.i === i);
@@ -101,22 +105,25 @@ function emptyView() {
 }
 
 function procView() {
-  const mine = T.entries.includes(me()); const full = T.entries.length >= T.size;
-  const slots = Array.from({ length: T.size }, (_, i) => T.entries[i]);
+  const mine = T.entries.includes(me()); const cap = T.cap || 32; const n = T.entries.length; const full = n >= cap;
+  // a jelentkezettek érméi, utánuk egy üres "szabad" érme (korlátnál a maradék helyek)
+  const slots = [...T.entries, ...Array.from({ length: full ? 0 : T.cap ? Math.min(cap - n, 4) : 1 })];
+  const lay = layoutOf(Math.max(n, 4));
   return `
     <section class="ar">
       ${head('Lánchíd Kupa', 'Kiáltvány')}
-      ${szechenyi(full ? 'Betelt!' : `Még<b class="sg-n">${T.size - T.entries.length}</b>szabad<br>hely`, 'reg', 'small')}
+      ${szechenyi(full ? 'Betelt!' : T.cap ? `Még<b class="sg-n">${cap - n}</b>szabad<br>hely` : `Már<b class="sg-n">${n}</b>nevező`, 'reg', 'small')}
       <div class="proc">
         <div class="proc-top">KIÁLTVÁNY</div>
-        <p class="proc-lead">Lánchíd Kupát hirdet <b>${esc(nameOf(T.by))}</b>.<br>${T.size} hely · egyenes kieséses${T.bronze ? ' · bronzmeccs' : ''} · a döntő 2x pontot ér</p>
+        <p class="proc-lead">Lánchíd Kupát hirdet <b>${esc(nameOf(T.by))}</b>.<br>${T.cap ? `legfeljebb ${T.cap} fő` : '4–32 fő'} · egyenes kieséses${T.bronze ? ' · bronzmeccs' : ''}</p>
         ${T.msg ? `<p class="proc-msg">„${esc(T.msg)}”</p>` : ''}
         <div class="proc-dl">Jelentkezés még <b class="proc-left">${left(T.deadline)}</b></div>
         ${COIN_DEFS}
-        <div class="proc-slots s${T.size}">
+        <div class="proc-slots ${slots.length <= 4 ? 's4' : ''}">
           ${slots.map((id, i) => coin(id, i)).join('')}
         </div>
-        <div class="proc-count">${T.entries.length} / ${T.size} jelentkező</div>
+        <div class="proc-count">${n}${T.cap ? ' / ' + T.cap : ''} jelentkező</div>
+        ${n >= 4 ? `<div class="proc-plan"><small>Ha most sorsolnánk</small><div><span><b>${lay.direct}</b> egyenesen a hídra</span>${lay.rk ? `<span><b>${lay.rk * 2}</b> a Rakparton (${lay.rk} meccs)</span>` : ''}</div><em>${lay.bridge} fős híd${lay.rk ? ' · a Rakpart győztesei töltik fel' : ''}</em></div>` : ''}
         <div class="seal" aria-hidden="true"><span>SZ</span></div>
       </div>
       <div class="ar-cta">
@@ -221,9 +228,53 @@ function tower(cx, top, deck, big) {
   </g>`;
 }
 function bnode(geo, g, cls = '') {
-  const p = geo.pos[`${g.r}:${g.i}`]; const nx = nextGame();
-  const side = (id, sc) => `<div class="bn-p ${!id && g.r === 0 ? 'bye' : g.w ? (g.w === id ? 'mw' : 'ml') : ''}"><span ${id ? `data-pid="${id}"` : ''}>${nm(id, g)}</span>${sc != null ? `<b>${sc}</b>` : g.wo && g.a && g.b && g.w === id ? '<b title="továbbléptetve">✓</b>' : ''}</div>`;
-  return `<div class="bn ${cls} ${nx === g ? 'next' : ''} ${g.w ? 'done' : ''}" data-g="${g.r}:${g.i}" style="left:${f1(p.x)}px;top:${f1(p.y - p.h / 2)}px;width:${p.w}px;height:${p.h}px">${side(g.a, g.sa)}${side(g.b, g.sb)}</div>`;
+  const p = geo.pos[`${g.r}:${g.i}`]; const nx = nextGame(); const key = g.o || `${g.r}:${g.i}`;
+  const side = (id, sc, k) => `<div class="bn-p ${!id && g.r === 0 && !g.rk ? 'bye' : g.w ? (g.w === id ? 'mw' : 'ml') : ''}"><span ${id ? `data-pid="${id}"` : ''}>${nm(id, g, k)}</span>${sc != null ? `<b>${sc}</b>` : g.wo && g.a && g.b && g.w === id ? '<b title="továbbléptetve">✓</b>' : ''}</div>`;
+  return `<div class="bn ${cls} ${nx && (nx.o || `${nx.r}:${nx.i}`) === key ? 'next' : ''} ${g.w ? 'done' : ''}" data-g="${key}" style="left:${f1(p.x)}px;top:${f1(p.y - p.h / 2)}px;width:${p.w}px;height:${p.h}px">${side(g.a, g.sa, 0)}${side(g.b, g.sb, 1)}</div>`;
+}
+/* ---------------- Rakpart: selejtező a hídra jutásért ---------------- */
+// n nevezőnél a híd a legnagyobb belé férő 4/8/16/32; a fölösleg kétszerese (a leggyengébbek) előbb a Rakparton játszik.
+export function layoutOf(n) {
+  let bridge = 4; while (bridge * 2 <= n) bridge *= 2;
+  const rk = n - bridge; return { bridge, rk, direct: bridge - rk };
+}
+// Az adatbázisban a Rakpartos kupa egy kétszer akkora ágrajz, ahol az első kör egy része erőnyerő.
+// Rajzoláskor az első kört levesszük a hídról (az a Rakpart), a hidat egy körrel kisebbnek rajzoljuk.
+const rkGames = () => T.games.filter((g) => g.r === 0 && g.a && g.b).sort((a, b) => a.i - b.i);
+const hasRakpart = () => !T.inBridge && T.games.some((g) => g.r === 0 && (!g.a || !g.b)) && rkGames().length > 0;
+function rakpartHTML() {
+  const rk = rkGames(); const no = new Map(rk.map((g, k) => [g.i, k + 1]));
+  const foe = (g) => { const sib = gameAt(0, g.i ^ 1); return sib && (!sib.a || !sib.b) ? sib.a || sib.b : null; };
+  const nx = nextGame();
+  return `
+    <div class="rk">
+      <div class="rk-head"><b>Rakpart</b><small>Selejtező a hídra jutásért</small></div>
+      <div class="rk-list">${rk.map((g) => {
+        const side = (id, sc) => `<div class="bn-p ${g.w ? (g.w === id ? 'mw' : 'ml') : ''}"><span data-pid="${id}">${esc(nameOf(id))}</span>${sc != null ? `<b>${sc}</b>` : ''}</div>`;
+        const f = foe(g);
+        return `<div class="rk-game"><div class="rk-no">${no.get(g.i)}.</div><div class="bn rk-bn ${nx === g ? 'next' : ''} ${g.w ? 'done' : ''}" data-g="0:${g.i}">${side(g.a, g.sa)}${side(g.b, g.sb)}</div>
+          <div class="rk-to">${g.w ? `✓ <b>${esc(nameOf(g.w))}</b> a hídra lépett` : `A győztes a hídon: ${f ? `<b>${esc(nameOf(f))}</b> ellen` : 'a másik Rakpart-győztes ellen'}`}</div></div>`;
+      }).join('')}</div>
+    </div>`;
+}
+// a hídrajz Rakpart nélkül: az első kört kivesszük, a többit egy körrel lejjebb toljuk
+function bridgeWithRakpart() {
+  const rk = rkGames(); const no = new Map(rk.map((g, k) => [g.i, k + 1]));
+  const saved = { size: T.size, games: T.games };
+  const lbl = (i) => (no.has(i) ? `Rakpart ${no.get(i)}.` : 'erőnyerő');
+  T.games = saved.games.filter((g) => g.r !== 0).map((g) => (g.r === -1 ? g : {
+    ...g, r: g.r - 1, o: `${g.r}:${g.i}`, rk: g.r === 1 ? [lbl(2 * g.i), lbl(2 * g.i + 1)] : null,
+  }));
+  T.size = saved.size / 2; T.inBridge = true;
+  try { return bridgeHTML(); } finally { T.size = saved.size; T.games = saved.games; T.inBridge = false; }
+}
+// festett Duna-háttér (img/duna.webp, 1600×533): a kép látóhatára a hídpálya alá kerül, a kép kitölti az egészet
+const DUNA = { w: 1600, h: 533, horizon: 0.69 };
+function duna(W, H, deckY) {
+  const hy = deckY + 6; const hr = DUNA.horizon;
+  const ih = Math.max(hy / hr, (H - hy) / (1 - hr), W * DUNA.h / DUNA.w); const iw = ih * DUNA.w / DUNA.h;
+  return `<image class="duna" href="img/duna.webp" x="${f1((W - iw) / 2)}" y="${f1(hy - hr * ih)}" width="${f1(iw)}" height="${f1(ih)}" preserveAspectRatio="none"/>
+    <rect x="0" y="0" width="${W}" height="${H}" fill="url(#br-veil)"/>`;
 }
 function bridgeHTML() {
   const geo = bridgeGeo(); const { R, side, W, H, deckY, pos } = geo;
@@ -242,7 +293,7 @@ function bridgeHTML() {
     for (const p of [l, rr]) labels += `<div class="br-label" style="left:${f1(p.x)}px;width:${p.w}px;top:${geo.TOP - 24}px">${roundName(any.r)}</div>`;
   }
   const fin = gameAt(R - 1, 0); const fp = pos[`${R - 1}:0`];
-  labels += `<div class="br-label fin" style="left:${f1(fp.x)}px;width:${fp.w}px;top:${f1(fp.y - fp.h / 2 - 26)}px">✦ Döntő · 2× ✦</div>`;
+  labels += `<div class="br-label fin" style="left:${f1(fp.x)}px;width:${fp.w}px;top:${f1(fp.y - fp.h / 2 - 26)}px">✦ Döntő ✦</div>`;
   const br = gameAt(-1, 0);
   if (br) { const bp = pos['-1:0']; labels += `<div class="br-label brz" style="left:${f1(bp.x)}px;width:${bp.w}px;top:${f1(bp.y - bp.h / 2 - 22)}px">Bronzmeccs</div>`; }
   const nodes = T.games.filter((g) => g.r >= 0 && g.r < R - 1).map((g) => bnode(geo, g)).join('') + bnode(geo, fin, 'final') + (br ? bnode(geo, br, 'bronze') : '');
@@ -250,13 +301,15 @@ function bridgeHTML() {
     <div class="br-wrap"><div class="br-pan" style="width:${W}px;height:${H}px" data-w="${W}">
       <svg class="br-svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">
         <defs>
-          <linearGradient id="br-st" x1="0" x2="1"><stop offset="0" stop-color="#9a8e70"/><stop offset=".35" stop-color="#d8ccaa"/><stop offset="1" stop-color="#7d7258"/></linearGradient>
+          <linearGradient id="br-st" x1="0" x2="1"><stop offset="0" stop-color="#8c6f45"/><stop offset=".35" stop-color="#e0c58f"/><stop offset=".7" stop-color="#b8935c"/><stop offset="1" stop-color="#6e5232"/></linearGradient>
+          <linearGradient id="br-veil" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#0a1226" stop-opacity=".55"/><stop offset=".45" stop-color="#0a1226" stop-opacity=".1"/><stop offset=".8" stop-color="#0a1226" stop-opacity="0"/><stop offset="1" stop-color="#0a1226" stop-opacity=".45"/></linearGradient>
+          <filter id="br-paint" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" result="d"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 .35  0 0 0 0 .25  0 0 0 0 .1  0 0 0 -.9 .55" result="g"/><feComposite in="g" in2="d" operator="in" result="gi"/><feMerge><feMergeNode in="d"/><feMergeNode in="gi"/></feMerge></filter>
           <linearGradient id="br-river" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#1b2b52"/><stop offset="1" stop-color="#0a1226"/></linearGradient>
           <linearGradient id="br-deck" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#f6dd8c"/><stop offset=".5" stop-color="#b8862b"/><stop offset="1" stop-color="#5a3d0c"/></linearGradient>
           <pattern id="br-rail" width="7" height="12" patternUnits="userSpaceOnUse"><rect x="2.5" width="2" height="12" fill="#c9a24a"/></pattern>
           <filter id="br-glow" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="2.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
         </defs>
-        <rect x="0" y="${deckY + 8}" width="${W}" height="${H - deckY - 8}" fill="url(#br-river)"/>
+        ${duna(W, H, deckY)}
         <g class="waves">${Array.from({ length: 7 }, (_, k) => { const y = deckY + 22 + k * 15; return `<path d="M0 ${y}${Array.from({ length: Math.ceil(W / 40) }, (__, q) => ` q10 ${k % 2 ? 3 : -3} 20 0 t20 0`).join('')}"/>`; }).join('')}</g>
         ${towers}
         <rect class="st" x="0" y="${deckY - 2}" width="34" height="${H - deckY + 2}"/><rect class="st" x="${W - 34}" y="${deckY - 2}" width="34" height="${H - deckY + 2}"/>
@@ -273,6 +326,7 @@ function bridgeHTML() {
 function stakeOf(g) {
   if (g.r === -1) return 'A győztes <b>bronzérmet</b> kap';
   if (isFinal(g)) return 'A győztes <b>a Lánchíd Kupa bajnoka</b>';
+  if (g.r === 0 && hasRakpart()) return 'A győztes <b>a hídra</b> lép';
   const k = rounds() - 2 - g.r;
   return `A győztes <b>${k === 0 ? 'a döntőbe' : k === 1 ? 'az elődöntőbe' : k === 2 ? 'a negyeddöntőbe' : 'a következő fordulóba'}</b> jut`;
 }
@@ -280,11 +334,11 @@ function bracketView() {
   const nx = nextGame();
   return `
     <section class="ar">
-      ${head('Lánchíd Kupa', `${T.size} fő · ${roman(new Date().getFullYear())}`)}
-      ${nx ? `<div class="br-next"><small>${isFinal(nx) ? '⚔️ A DÖNTŐ · 2x pont' : nx.r === -1 ? 'Bronzmeccs' : 'Következő meccs · ' + roundName(nx.r)}</small><div class="nx-vs"><div class="nx-p"><b>${nm(nx.a)}</b><span>ELO ${playerById(nx.a)?.elo ?? '–'}</span></div><i>vs</i><div class="nx-p"><b>${nm(nx.b)}</b><span>ELO ${playerById(nx.b)?.elo ?? '–'}</span></div></div>
+      ${head('Lánchíd Kupa', `${T.entries.length} fő · ${roman(new Date().getFullYear())}`)}
+      ${nx ? `<div class="br-next"><small>${isFinal(nx) ? '⚔️ A DÖNTŐ' : nx.r === -1 ? 'Bronzmeccs' : 'Következő meccs · ' + roundName(nx.r)}</small><div class="nx-vs"><div class="nx-p"><b>${nm(nx.a)}</b><span>ELO ${playerById(nx.a)?.elo ?? '–'}</span></div><i>vs</i><div class="nx-p"><b>${nm(nx.b)}</b><span>ELO ${playerById(nx.b)?.elo ?? '–'}</span></div></div>
         <div class="nx-stake">${stakeOf(nx)}</div>
         <button type="button" class="btn ar-gold sm" data-ar-rec="${nx.r}:${nx.i}">Eredmény rögzítése</button></div>` : ''}
-      ${bridgeHTML()}
+      ${hasRakpart() ? bridgeWithRakpart() + rakpartHTML() : bridgeHTML()}
       ${isBoss() && T.status === 'running' ? `<button type="button" class="ar-link" data-ar-manage>${state.me.is_admin ? '🛠 Kupa kezelése (admin)' : '🛠 Kupa kezelése (kiíró)'}</button>` : ''}
       ${szechenyi('', 'running', 'small play')}
       ${orn}
@@ -297,7 +351,7 @@ function fitBridge(smooth) {
   const z = W > avail && avail / W > 0.78 ? avail / W : 1; pan.style.zoom = z;
   $app.querySelector('.br-hint').hidden = W * z <= avail + 2;
   const nx = $app.querySelector('.hl-page') ? null : nextGame(); const el = $app.querySelector(nx ? `.bn[data-g="${nx.r}:${nx.i}"]` : '.bn.final');
-  if (el) wrap.scrollTo({ left: (el.offsetLeft + el.offsetWidth / 2) * z - avail / 2, behavior: smooth ? 'smooth' : 'auto' });
+  if (el && wrap.contains(el)) wrap.scrollTo({ left: (el.offsetLeft + el.offsetWidth / 2) * z - avail / 2, behavior: smooth ? 'smooth' : 'auto' });
 }
 
 
@@ -665,11 +719,11 @@ function rulesView() {
       ${head('Szabályok', 'A Lánchíd Kupa rendje')}
       <div class="proc rules">
         <ol>
-          <li><b>Bárki kiírhat</b> egy Lánchíd Kupát: 4, 8 vagy 16 fővel. Egyszerre egy kupa futhat.</li>
+          <li><b>Bárki kiírhat</b> egy Lánchíd Kupát. Nincs fix létszám: <b>4–32 fő</b> nevezhet, a kiíró legfeljebb egy felső korlátot adhat meg. Egyszerre egy kupa futhat.</li>
           <li>A jelentkezés a határidőig tart. Ha betelt, a határidő lejárt, vagy a kiíró elindítja, <b>az app sorsol</b> (legalább 4 nevező kell, különben a kupa elmarad).</li>
-          <li>A két legerősebb az ágrajz két végére kerül. Ha nem telt be, a legerősebbek <b>erőnyerők</b>.</li>
+          <li>A hídon mindig 4, 8, 16 vagy 32 hely van. Ha ennél többen neveznek, a <b>leggyengébbek előbb a Rakparton</b> játszanak egy meccset a hídra jutásért, a legerősebbek egyenesen a hídra lépnek. A két legerősebb az ágrajz két végére kerül.</li>
           <li><b>Egyenes kieséses:</b> minden párharc egy meccs, a győztes továbbjut.</li>
-          <li>Minden meccs számít az ELO-ba, <b>a döntő 2x pontot ér</b>.</li>
+          <li>Minden meccs <b>rendes ELO-pontot</b> ér, a döntő is.</li>
           <li>Bárki rögzítheti a kupameccset a szokásos módon: a meccsrögzítőn a <b>🏆 Bajnoki meccs</b> kapcsoló magától bekapcsol.</li>
           <li>Egy meccs lejátszására 1 nap van. Ha addig elmarad, a kiíró (vagy Balázs) továbbléptetheti az egyik játékost, ELO nélkül.</li>
           <li>A bajnok bekerül az <b>Arcképcsarnokba</b>.</li>
@@ -729,9 +783,9 @@ function openCreate() {
   if (!onKupa()) location.hash = '#/bajnoksag';
   modal({
     title: 'Lánchíd Kupa kiírása',
-    text: 'Egyenes kieséses, a döntő 2x pontot ér. Te is automatikusan nevezel.',
+    text: 'Egyenes kieséses, 4–32 fő. Te is automatikusan nevezel.',
     body: `
-      <div class="field"><span>Létszám</span><div class="chips ar-size">${[4, 8, 16].map((n) => `<button type="button" class="chip ${n === 8 ? 'active' : ''}" data-n="${n}">${n} fő</button>`).join('')}</div></div>
+      <div class="field"><span>Legfeljebb hány fő?</span><div class="chips ar-size">${[0, 8, 12, 16, 24].map((n) => `<button type="button" class="chip ${n === 0 ? 'active' : ''}" data-n="${n}">${n ? n + ' fő' : 'Nincs korlát'}</button>`).join('')}</div><small class="ar-note">Korlát nélkül 32 főig bárki nevezhet.</small></div>
       <label class="field"><span>Jelentkezési határidő</span>
         <select class="select" name="dl"><option value="1">holnap ilyenkor</option><option value="2" selected>2 nap múlva</option><option value="3">3 nap múlva</option></select></label>
       <label class="ar-check"><input type="checkbox" name="bronze" checked> Bronzmeccs a 3. helyért</label>
