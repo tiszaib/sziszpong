@@ -32,6 +32,7 @@ A koli pingpong ELO-ranglistája. Telefonon a böngészőben megnyitva a
 | `supabase/004_bajnoksag.sql` | Lánchíd Kupa (egyszer kell lefuttatni) |
 | `supabase/005_profilkep.sql` | Profilképek (egyszer kell lefuttatni) |
 | `supabase/006_ertesitesek.sql` | Értesítések: feliratkozások, kimenő sor, 10 perces időzítő (egyszer kell lefuttatni) |
+| `supabase/007_rugalmas_kupa.sql` | Rugalmas létszámú kupa (4–32 fő, Rakpart), döntő 2x nélkül, ELO újraszámolás (egyszer kell lefuttatni) |
 | `supabase/functions/send-push/` | Az értesítéseket kiküldő Supabase Edge Function |
 | `.github/workflows/` | Napi ébresztő (hogy az ingyenes adatbázis ne aludjon el) és napi mentés a `backup/` mappába |
 | `icons/` | Kezdőképernyős ikonok |
