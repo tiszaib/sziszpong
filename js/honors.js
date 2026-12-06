@@ -42,7 +42,11 @@ export const ACH = [
   { id: 'nusi', group: 'Különleges', icon: '🫠', desc: 'Kapj ki egyéniben 11:0-ra.', unit: 'db 0:11', tiers: T([1, 'Nusi néni']) },
   { id: 'bagel_d', group: 'Különleges', icon: '🧑‍🔧', desc: 'Nyerjetek párosban 11:0-ra.', unit: '', tiers: T([1, 'Berceli & Kepler']) },
   { id: 'nusi_d', group: 'Különleges', icon: '👵', desc: 'Kapjatok ki párosban 11:0-ra.', unit: '', tiers: T([1, 'Nusi néni & Hugi néni']) },
+  // Szezonális: csak egy adott időablakban szerezhető meg
+  { id: 'lockin', group: 'Szezonális', icon: '🔒', desc: 'Játssz egy meccset a pingpong beszámoló hajrában (2026. dec. 6. 20:00 – dec. 7. 04:00).', unit: '', tiers: T([1, 'Crazy lock-in']) },
 ];
+// A beszámoló-hajrá ablaka (budapesti idő szerint dec. 6. 20:00 – dec. 7. 04:00)
+export const LOCKIN = [Date.parse('2026-12-06T19:00:00Z'), Date.parse('2026-12-07T03:00:00Z')];
 // Mindenki barátja csak az ezutáni meccsekből jöhet (az első napokban még kevés aktív játékos volt, túl könnyű volt)
 export const FRIEND_FROM = Date.parse('2026-11-21T15:15:00Z');
 export const achDef = (id) => ACH.find((a) => a.id === id);
@@ -202,6 +206,7 @@ export function computeHonors() {
         if (h < 5) give(id, 'night', m.at, ++p.night);
         if (h >= 5 && h < 8) give(id, 'early', m.at, ++p.early);
         if (wd === 0 || wd === 6) give(id, 'weekend', m.at, ++p.weekend);
+        if (t >= LOCKIN[0] && t < LOCKIN[1]) give(id, 'lockin', m.at);
         if (k === 'doubles') {
           for (const mate of ids) if (mate !== id) p.partners.add(mate);
           give(id, 'lotyo', m.at, p.partners.size);
