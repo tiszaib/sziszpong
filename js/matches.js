@@ -5,8 +5,8 @@ import { startRematch } from './newmatch.js';
 import { challengeBandHTML, challengeEvents } from './challenge.js';
 import { cupNo, cupOfFinal, loadArchive } from './tournament.js';
 
-// kupameccs jelölése: 🏆 Kupa, a döntő 2x
-const tourTag = (m) => `<span class="x15 tour">🏆 Kupa${m.mult > 1 ? ' · 2x' : ''}</span>`;
+// kupameccs jelölése: 🏆 Kupa
+const tourTag = () => '<span class="x15 tour">🏆 Kupa</span>';
 const isCh = (m) => !!m.challengeId || (m.mult > 1 && !m.tourId);
 
 /* ---------- Meccsek ---------- */
@@ -113,7 +113,7 @@ export function openMatch(id) {
     </a>`).join('');
   modal({
     body: `
-      <div class="md-head">${m.tourId ? `<span class="md-ch tour">🏆 Lánchíd Kupa${m.mult > 1 ? ' · döntő · 2x' : ''}</span>` : isCh(m) ? '<span class="md-ch">⚔️ Kihívás · 1,5x</span>' : `${kindLabel(m.kind)} meccs`} · ${esc(dayLabel(m.at))} ${clock(m.at)}</div>
+      <div class="md-head">${m.tourId ? `<span class="md-ch tour">🏆 Lánchíd Kupa</span>` : isCh(m) ? '<span class="md-ch">⚔️ Kihívás · 1,5x</span>' : `${kindLabel(m.kind)} meccs`} · ${esc(dayLabel(m.at))} ${clock(m.at)}</div>
       <div class="md-score">
         <div class="md-side win">${people(m.winners, 'up')}<span class="md-badge">🏆 nyert</span></div>
         <div class="md-mid">${m.scoreW != null ? `<span>${m.scoreW}</span><i>:</i><span>${m.scoreL}</span>` : '<i>VS</i>'}</div>
