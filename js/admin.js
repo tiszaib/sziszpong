@@ -1,5 +1,5 @@
 // SZISZpong · Admin oldal
-import { $app, activePlayers, busy, byName, dateTime, esc, kindLabel, modal, nameOf, namesOf, playerById, rpc, state, toast } from './core.js';
+import { $app, activePlayers, busy, byName, dateTime, enhanceSelect, esc, kindLabel, kindSwitch, modal, nameOf, namesOf, playerById, rpc, signed, state, toast } from './core.js';
 import { gamesOf, loadAll } from './data.js';
 import { scoreHTML } from './matches.js';
 import { avHTML, avatarUrl, loadAvatars } from './avatar.js';
@@ -79,6 +79,9 @@ export function renderAdmin() {
           </div>`).join('')}
       </div>` : ''}
 
+    <div class="section-title">Meccs felvétele</div>
+    <div id="am-box"></div>
+
     <div class="section-title">Meccsek</div>
     <div class="card" style="padding:4px 16px">
       ${ms.map((m) => `
@@ -139,6 +142,8 @@ export function renderAdmin() {
     toast('Elmentve. Most már bekapcsolható az értesítés.', 'ok');
     renderAdmin();
   });
+
+  renderAdminMatchForm($app.querySelector('#am-box'), refresh);
 
   const more = $app.querySelector('#more-matches');
   if (more) more.onclick = () => { state.adminMatchLimit += 30; renderAdmin(); };
@@ -224,4 +229,113 @@ export function adminAction(act, id, refresh) {
       b.onclick = () => { winner = +b.dataset.s; form.querySelectorAll('.wp').forEach((x) => x.classList.toggle('active', x === b)); };
     });
   }
+}
+
+/* ---------- Meccs felvétele kód/PIN nélkül, saját dátummal ---------- */
+// datetime-local mező értéke helyi időben (pl. 2026-12-16T17:25)
+const localInput = (d = new Date()) => {
+  const z = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
+  return z.toISOString().slice(0, 16);
+};
+
+function renderAdminMatchForm(box, refresh) {
+  const am = state.adminMatch || (state.adminMatch = { open: false, kind: 'singles' });
+  if (!am.open) {
+    box.innerHTML = `
+      <div class="card">
+        <p class="hint" style="margin-top:0">Régi vagy elfelejtett meccs pótlása: nem kell hozzá PIN, és te adod meg, mikor játszották. Mentés után minden ELO-pont újraszámolódik.</p>
+        <button class="btn primary block" type="button" id="am-open">➕ Meccs felvétele</button>
+      </div>`;
+    box.querySelector('#am-open').onclick = () => { am.open = true; renderAdminMatchForm(box, refresh); };
+    return;
+  }
+
+  const kind = am.kind;
+  const dbl = kind === 'doubles';
+  // a teljes névsor, az elrejtett játékosok is (régi meccsekhez)
+  const list = [...state.players].sort(byName);
+  const f = { sides: dbl ? [['', ''], ['', '']] : [[''], ['']] };
+  const chosen = () => f.sides.flat().filter(Boolean);
+  const slot = (s, i) => `<select class="select" data-side="${s}" data-slot="${i}" aria-label="${s + 1}. oldal, ${i + 1}. játékos"></select>`;
+
+  box.innerHTML = `
+    ${kindSwitch(kind, 'am-kind')}
+    <form class="card" id="am-form">
+      <div class="field"><span>${dbl ? '1. csapat' : 'Játékos 1'}</span><div class="slots">${f.sides[0].map((_, i) => slot(0, i)).join('')}</div></div>
+      <div class="vs-badge">VS</div>
+      <div class="field"><span>${dbl ? '2. csapat' : 'Játékos 2'}</span><div class="slots">${f.sides[1].map((_, i) => slot(1, i)).join('')}</div></div>
+
+      <div class="field"><span>Eredmény</span>
+        <div class="score-row">
+          <input class="input score-in" name="s1" type="number" inputmode="numeric" min="0" max="99" placeholder="–">
+          <b>:</b>
+          <input class="input score-in" name="s2" type="number" inputmode="numeric" min="0" max="99" placeholder="–">
+        </div>
+        <div class="score-names"><span id="am-sn1"></span><span id="am-sn2"></span></div>
+      </div>
+
+      <label class="field"><span>Mikor játszották?</span>
+        <input class="input" type="datetime-local" name="at" max="${localInput()}" value="${esc(am.at || localInput())}" required>
+      </label>
+
+      <label class="field"><span>Megjegyzés (nem kötelező)</span>
+        <textarea class="textarea" name="note" maxlength="300" rows="2"></textarea>
+      </label>
+
+      <div class="btn-row">
+        <button class="btn ghost" type="button" id="am-close" style="flex:1">Mégse</button>
+        <button class="btn primary" type="submit" id="am-save" style="flex:1">Rögzítés</button>
+      </div>
+      <p class="hint">Nem kell PIN, nem kihívás és nem kupameccs. A dátum szerinti helyére kerül a meccsek közé.</p>
+    </form>`;
+
+  box.querySelectorAll('#am-kind .tab').forEach((t) => {
+    t.onclick = () => { if (am.kind !== t.dataset.kind) { am.kind = t.dataset.kind; renderAdminMatchForm(box, refresh); } };
+  });
+  box.querySelector('#am-close').onclick = () => { am.open = false; renderAdminMatchForm(box, refresh); };
+
+  const form = box.querySelector('#am-form');
+  const selects = [...form.querySelectorAll('select[data-side]')];
+  const s1 = form.elements.s1; const s2 = form.elements.s2;
+  const sideName = (s) => (f.sides[s].every(Boolean) ? namesOf(f.sides[s]) : (dbl ? `${s + 1}. csapat` : `Játékos ${s + 1}`));
+  const update = () => {
+    for (const sel of selects) {
+      const mine = f.sides[+sel.dataset.side][+sel.dataset.slot];
+      const taken = new Set(chosen().filter((id) => id !== mine));
+      sel.innerHTML = '<option value="">Válassz…</option>' + list.filter((p) => !taken.has(p.id))
+        .map((p) => `<option value="${p.id}" ${p.id === mine ? 'selected' : ''}>${esc(p.name)}${p.active ? '' : ' (elrejtett)'}</option>`).join('');
+    }
+    selects.forEach(enhanceSelect);
+    form.querySelector('#am-sn1').textContent = sideName(0);
+    form.querySelector('#am-sn2').textContent = sideName(1);
+  };
+  selects.forEach((sel) => { sel.onchange = () => { f.sides[+sel.dataset.side][+sel.dataset.slot] = sel.value; update(); }; });
+  const jump = (from, to) => () => { if (from.value.length >= 2 && to.value === '') to.focus(); };
+  s1.oninput = jump(s1, s2); s2.oninput = jump(s2, s1);
+  form.elements.at.onchange = () => { am.at = form.elements.at.value; };
+  update();
+
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    if (!f.sides.every((side) => side.every(Boolean))) { toast(dbl ? 'Válassz 4 játékost.' : 'Válassz 2 játékost.', 'error'); return; }
+    const a = s1.value === '' ? null : Number(s1.value);
+    const b = s2.value === '' ? null : Number(s2.value);
+    if (a == null || b == null) { toast('Írd be mindkét pontszámot.', 'error'); return; }
+    if (a === b) { toast('Döntetlen nem lehet.', 'error'); return; }
+    if (Math.min(a, b) >= 10 && Math.abs(a - b) !== 2) { toast('10:10 után kettővel kell nyerni (pl. 12:10).', 'error'); return; }
+    const at = new Date(form.elements.at.value);
+    if (Number.isNaN(at.getTime())) { toast('Add meg, mikor játszották.', 'error'); return; }
+    if (at.getTime() > Date.now() + 5 * 60000) { toast('A meccs nem lehet a jövőben.', 'error'); return; }
+    const win = a > b ? 0 : 1;
+    const W = f.sides[win]; const L = f.sides[1 - win];
+    busy(form.querySelector('#am-save'), async () => {
+      const r = await rpc('admin_record_match', {
+        p_token: state.token, p_kind: kind, p_winners: W, p_losers: L,
+        p_score_w: Math.max(a, b), p_score_l: Math.min(a, b),
+        p_played_at: at.toISOString(), p_note: form.elements.note.value || null,
+      });
+      am.open = false;
+      await refresh(`Rögzítve (${dateTime(at.toISOString())}): ${namesOf(W)} ${signed(r.delta ?? 0)}. Pontok újraszámolva.`);
+    });
+  };
 }
